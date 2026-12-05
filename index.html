@@ -114,6 +114,9 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 @media(max-width:480px){.wx{font-size:13px}.wx th,.wx td{padding:5px 3px}}
 .upd{margin:0;align-self:center}.src{font-size:13px}button:disabled{opacity:.5}
 #avReg{font:16px system-ui,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.route{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}.rh{display:flex;justify-content:space-between;align-items:center;gap:8px}.rh b{overflow-wrap:anywhere}
+.prof{display:block;width:100%;height:50px;margin:4px 0}.rday h4{margin:12px 0 4px;font-size:14.5px}
+.gpxbtn{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px dashed var(--line);border-radius:999px;font-weight:600;font-size:14.5px;cursor:pointer;color:var(--acc)}
 .ban{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:10px;padding:10px 12px;font-size:14.5px}
 .turn{margin-top:4px}.turn span{display:block;font-size:13px}
 .prev p{white-space:normal}
@@ -293,6 +296,7 @@ function tripCard(t){const n=days(t),L=cs(t),tp=tips(t),wantLav=t.act==="skitury
  ${t.prev?`<div class="tips prev"><h3>${tx("Notatki z poprzedniej wyprawy","Notes from the previous trip")}</h3><p class="m">${esc(t.prev).replace(/\n/g,"<br>")}</p></div>`:""}
  <div id="liveBox">${liveCard(t)}</div>
  ${tp.length||lav?`<div class="tips"><h3>${tx("Ważne na ten wyjazd","Important for this trip")}</h3><ul>${tp.map(x=>`<li>${esc(tipL(x))}</li>`).join("")}${lav?`<li>${tx("Komunikat lawinowy:","Avalanche bulletin:")} ${lav.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join(", ")}</li>`:""}</ul></div>`:""}
+ ${routesCard(t)}
  <div class="tips"><h3>${tx("Na następny raz","For next time")}</h3><textarea id="notes" rows="3" placeholder="${tx("Czego zabrakło, co było zbędne, co kupić. Przy „Powtórz” notatki przejdą do nowej wyprawy.","What was missing or unnecessary, what to buy. Repeat carries these notes to the new trip.")}">${esc(t.notes||"")}</textarea></div>
  ${st.tripit?`<div class="tips"><h3>TripIt</h3>${st.email?`<p class="m">${tx("Otworzy się Twoja poczta z gotowym mailem po angielsku do plans@tripit.com. Wyślij go z adresu","Your mail app will open with a ready email to plans@tripit.com. Send it from")}: <b>${esc(st.email)}</b>.</p>
  <div class="tools"><a class="tbtn" href="${tripMail(t)}">${tx("Wyślij do TripIt","Send to TripIt")}</a><button type="button" id="copyList">${tx("Kopiuj listę","Copy list")}</button></div>`:`<p class="m">${tx("Podaj adres e-mail konta TripIt w","Enter your TripIt email in")} <a href="#ustawienia">${tx("Ustawieniach","Settings")}</a>.</p>`}</div>`:""}</div>`}
@@ -317,7 +321,7 @@ function trEn(raw,t){const n=days(t),L=cs(t),multi=L.length>1;let m;
 const EN={narty:"Skiing",freeski:"Freeskiing (off-piste)",trekking:"Hiking",skitury:"Ski touring",enduro:"Enduro MTB"};
 function listText(t,en){const n=days(t),tr=s=>en?trEn(s,t):fill(s,n);return extra(t).concat(A[t.act].s).map(([ti,items])=>{const rows=items.map(r=>[`${ti}:${r}`,r]).concat((t.x[ti]||[]).map(o=>[`${ti}:own:${o.id}`,o.t]));
  return tr(ti).toUpperCase()+"\n"+rows.map(([id,r])=>`${t.c[id]?"[x]":"[ ]"} ${tr(r.replace(/^\*/,"").split("|")[0])}`).join("\n")}).join("\n\n")}
-function tripText(t){const n=days(t);return `Trip: ${t.place}\nCountries: ${cs(t).map(k=>CEN[k]).join(", ")}\nActivity: ${EN[t.act]}\nStart date: ${t.from}\nEnd date: ${t.to}\nDuration: ${n} ${n===1?"day":"days"}\nPacked: ${pctOf(t)}%\n\nPacking checklist ([x] = packed):\n\n${listText(t,true)}${liveText(t)}\n\nEmergency numbers:\n${cs(t).map(k=>CEN[k]+": "+K[k].sos.map(s=>s[1].replace(/\u00a0/g," ")).join(", ")).join("\n")}`}
+function tripText(t){const n=days(t);return `Trip: ${t.place}\nCountries: ${cs(t).map(k=>CEN[k]).join(", ")}\nActivity: ${EN[t.act]}\nStart date: ${t.from}\nEnd date: ${t.to}\nDuration: ${n} ${n===1?"day":"days"}\nPacked: ${pctOf(t)}%\n\nPacking checklist ([x] = packed):\n\n${listText(t,true)}${liveText(t)}${routesText(t)}\n\nEmergency numbers:\n${cs(t).map(k=>CEN[k]+": "+K[k].sos.map(s=>s[1].replace(/\u00a0/g," ")).join(", ")).join("\n")}`}
 function liveText(t){const L=t.live;if(!L||!L.at)return "";const o=[];const was=st.lang;st.lang="en";try{
  if(L.wx&&L.wx.days.length)L.wx.days.forEach(d=>{const w=wxWarn(d);o.push(`${d.d}: ${WMO(d.c)}, ${Math.round(d.tn)} to ${Math.round(d.tx)} C, gusts ${Math.round(d.g)} km/h, ${hm(d.sr)===hm(d.ss)?"polar night":`sunrise ${hm(d.sr)}, sunset ${hm(d.ss)}`}${w.length?" - WARNING: "+w.join("; "):""}`)});
  const av=L.av&&L.av.length?(L.av.find(a=>a.id===t.avReg)||(L.geo&&L.av.find(a=>a.id===L.geo.id))||L.av.reduce((a,b)=>b.lvl>a.lvl?b:a,L.av[0])):null;if(av)o.push(`Avalanche danger (${av.name}${L.geo&&L.geo.km&&av.id===L.geo.id&&!t.avReg?`*, nearest region, ~${L.geo.km} km away`:""}): ${av.lvl} - ${av.lvl?DL[av.lvl][1]:"no rating"}`)}finally{st.lang=was}
@@ -367,6 +371,37 @@ async function fetchAv(pt,t){const out=[],td=today(),day=t.from>td?(t.from<=addD
    const pr=[...new Set((b.avalancheProblems||[]).map(p=>p.problemType))];const vd=((b.validTime||{}).endTime||"").slice(0,10);
    (b.regions||[]).forEach(r=>{if(!out.some(o=>o.id===r.regionID))out.push({id:r.regionID,name:r.name||RNAME[r.regionID]||r.regionID,lvl,el,pr,day:vd,src:"avalanche.report (EAWS)"})})})}
  return out.sort((a,b)=>(a.name>b.name?1:-1))}
+const ROUTE_ACT=["skitury","freeski"],AVSEL={};
+function hav(a,b){const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function routeStats(pts){let km=0,up=0,dn=0,ref=null;const el=pts.filter(p=>p[2]!=null);
+ for(let i=1;i<pts.length;i++)km+=hav(pts[i-1],pts[i]);
+ for(const p of el){if(ref==null){ref=p[2];continue}const d=p[2]-ref;if(d>=5){up+=d;ref=p[2]}else if(d<=-5){dn-=d;ref=p[2]}}
+ return {km:Math.round(km*10)/10,up:el.length?Math.round(up):null,down:el.length?Math.round(dn):null,max:el.length?Math.round(Math.max(...el.map(p=>p[2]))):null,min:el.length?Math.round(Math.min(...el.map(p=>p[2]))):null}}
+function parseGpx(txt,fname){const x=new DOMParser().parseFromString(txt,"application/xml");if(x.getElementsByTagName("parsererror").length)throw new Error("xml");
+ let n=[...x.getElementsByTagName("trkpt")];if(!n.length)n=[...x.getElementsByTagName("rtept")];if(n.length<2)throw new Error("empty");
+ let pts=n.map(e=>{const el=e.getElementsByTagName("ele")[0];return [+e.getAttribute("lat"),+e.getAttribute("lon"),el?+el.textContent:null]}).filter(p=>isFinite(p[0])&&isFinite(p[1]));
+ const st0=routeStats(pts);if(pts.length>400){const s=pts.length/400;pts=Array.from({length:400},(_,i)=>pts[Math.floor(i*s)]).concat([pts[pts.length-1]])}
+ pts=pts.map(p=>[Math.round(p[0]*1e5)/1e5,Math.round(p[1]*1e5)/1e5,p[2]==null?null:Math.round(p[2])]);
+ const nm=(x.querySelector("trk>name,rte>name,metadata>name")||{}).textContent||fname.replace(/\.gpx$/i,"");
+ return Object.assign({id:Date.now().toString(36),name:nm.trim().slice(0,80),pts},st0)}
+async function fillEle(r){if(r.pts.every(p=>p[2]!=null)||!navigator.onLine)return;try{const idx=[],step=Math.max(1,Math.ceil(r.pts.length/100));for(let i=0;i<r.pts.length;i+=step)idx.push(i);if(idx[idx.length-1]!==r.pts.length-1)idx.push(r.pts.length-1);
+ const j=await getJ(`https://api.open-meteo.com/v1/elevation?latitude=${idx.map(i=>r.pts[i][0]).join(",")}&longitude=${idx.map(i=>r.pts[i][1]).join(",")}`);
+ const ev=j.elevation||[];const sm=idx.map((i,k)=>[...r.pts[i].slice(0,2),Math.round(ev[k])]);Object.assign(r,routeStats(sm),{km:r.km});r.pts=sm;r.eleSrc="dem"}catch(e){}}
+function lvlAt(sel,ele){if(!sel)return null;const es=(sel.el||[]).filter(e=>e.v);if(!es.length||ele==null)return sel.lvl;let m=0;
+ es.forEach(e=>{const lo=e.lo&&e.lo!=="treeline"?+e.lo:null,up=e.up&&e.up!=="treeline"?+e.up:null;if((lo==null||ele>=lo)&&(up==null||ele<up))m=Math.max(m,e.v)});return m||sel.lvl}
+function profile(r){const p=r.pts.filter(q=>q[2]!=null);if(p.length<2)return"";let d=0;const xs=[0];for(let i=1;i<p.length;i++){d+=hav(p[i-1],p[i]);xs.push(d)}
+ const mn=Math.min(...p.map(q=>q[2])),mx=Math.max(...p.map(q=>q[2])),H=50,W=300,sy=v=>H-2-(mx>mn?(v-mn)/(mx-mn)*(H-6):H/2);
+ const pl=p.map((q,i)=>`${(xs[i]/(d||1)*W).toFixed(1)},${sy(q[2]).toFixed(1)}`).join(" ");
+ return `<svg class="prof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,${H} ${pl} ${W},${H}" fill="color-mix(in srgb,var(--acc) 18%,transparent)" stroke="none"/><polyline points="${pl}" fill="none" stroke="var(--acc)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`}
+function routesCard(t){if(!ROUTE_ACT.includes(t.act))return"";const R=t.routes||{},n=days(t),ds=Array.from({length:n},(_,i)=>addD(t.from,i)),orphan=Object.keys(R).filter(d=>!ds.includes(d)&&R[d].length).sort();
+ const sel=AVSEL[t.id];
+ const one=(d,r)=>{const lv=r.max!=null?lvlAt(sel,r.max):null;return `<div class="route"><div class="rh"><b>${esc(r.name)}</b><button type="button" class="del" data-rdel="${d}|${r.id}" aria-label="${tx("Usuń trasę","Remove route")} ${esc(r.name)}">×</button></div>
+  <p class="m">${String(r.km).replace(".",st.lang==="en"?".":",")} km${r.up!=null?` · ↑ ${r.up} m · ↓ ${r.down} m · ${tx("najwyżej","highest")} ${r.max} m`:tx(" · brak wysokości w pliku"," · no elevation in file")}${r.eleSrc?tx(" (wysokości z modelu terenu)"," (elevation from terrain model)"):""}</p>
+  ${profile(r)}${lv?`<p class="m">${tx(`Zagrożenie lawinowe na ${r.max} m`,`Avalanche danger at ${r.max} m`)}: <span class="lvl" style="background:${DCOL[lv]}">${lv}</span> ${tx(DL[lv][0],DL[lv][1])}</p>`:""}</div>`};
+ const day=(d,lab)=>`<div class="rday"><h4>${lab}</h4>${(R[d]||[]).map(r=>one(d,r)).join("")}${lab.startsWith("⚠")?"":`<label class="gpxbtn">+ ${tx("Dodaj trasę GPX","Add GPX route")}<input type="file" data-gpx="${d}" hidden></label>`}</div>`;
+ return `<div class="tips"><h3>${tx("Planowane trasy","Planned routes")}</h3><p class="m">${tx("Zapisz trasę z Mapy.com jako plik GPX (eksport GPX w szczegółach trasy) i dodaj ją do dnia wyprawy. Trasa zapisze się w telefonie i będzie dostępna bez zasięgu.","Save the route from Mapy.com as a GPX file (GPX export in the route details) and add it to a day of the trip. It is stored on the phone and available offline.")}</p>
+ ${ds.map((d,i)=>day(d,`${tx("Dzień","Day")} ${i+1} · ${fmt(d)}`)).join("")}${orphan.map(d=>day(d,`⚠ ${fmt(d)}: ${tx("poza terminem wyprawy","outside the trip dates")}`)).join("")}</div>`}
+function routesText(t){const R=t.routes||{};const o=[];Object.keys(R).sort().forEach(d=>R[d].forEach(r=>o.push(`${d}: ${r.name}, ${r.km} km${r.up!=null?`, +${r.up} m / -${r.down} m, max ${r.max} m`:""}`)));return o.length?"\n\nPlanned routes:\n"+o.join("\n"):""}
 let REG=null;
 async function loadReg(){if(REG)return REG;try{REG=await fetch("regions.json").then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){}return REG}
 function geoPick(pt,ids){if(!REG||!pt)return null;const kx=111.32*Math.cos(pt.lat*Math.PI/180),ky=110.57;let best=null;
@@ -393,7 +428,7 @@ function avBlock(t){const L=t.live;let av=L&&L.av;if(!needAv(t))return"";
  if(pre){const p2=pool.filter(a=>pre.some(x=>a.id.startsWith(x)));if(p2.length)pool=p2}if(!pool.length)pool=av;
  const man=av.find(a=>a.id===t.avReg),gs=!man&&L.geo?av.find(a=>a.id===L.geo.id):null;
  let sel=man||pool.find(a=>a.auto)||gs||pool.find(a=>norm(a.name).includes(norm(t.place))||norm(t.place).includes(norm(a.name)));
- const pick=!sel;if(!sel)sel=pool.reduce((a,b)=>b.lvl>a.lvl?b:a,pool[0]);if(!pool.includes(sel))pool=[sel,...pool];av=pool;
+ const pick=!sel;if(!sel)sel=pool.reduce((a,b)=>b.lvl>a.lvl?b:a,pool[0]);AVSEL[t.id]=sel;if(!pool.includes(sel))pool=[sel,...pool];av=pool;
  const lv=l=>l?`<span class="lvl" style="background:${DCOL[l]}">${l}</span> ${tx(DL[l][0],DL[l][1])}`:tx("brak oceny","no rating");
  const els=(sel.el||[]).filter(e=>e.lo||e.up).map(e=>`${e.lo?tx("powyżej ","above ")+(e.lo==="treeline"?tx("górnej granicy lasu","the treeline"):e.lo+" m"):tx("poniżej ","below ")+(e.up==="treeline"?tx("górnej granicy lasu","the treeline"):e.up+" m")}: ${e.v}${e.pm?tx(" (po południu)"," (afternoon)"):""}`).join("; ");
  return `<div class="tips"><h3>${tx("Zagrożenie lawinowe","Avalanche danger")}</h3>
@@ -419,7 +454,7 @@ function liveCard(t){const L=t.live||{},wx=L.wx,pt=L.pt;
  <div class="tools"><button type="button" id="liveRef" ${busy||!navigator.onLine?"disabled":""}>${tx("Odśwież","Refresh")}</button><span class="m upd">${st0}</span></div>
  <p class="m src">${tx("Prognoza","Forecast")}: Open-Meteo. ${tx("Oficjalne ostrzeżenia","Official warnings")}: <a href="https://meteoalarm.org" target="_blank" rel="noopener">meteoalarm.org</a></p></div>${avBlock(t)}`}
 function renderLiveOnly(){const el=document.getElementById("liveBox"),t=T();if(el&&t)el.innerHTML=liveCard(t)}
-const VER="1.20 (2026-12-05)";
+const VER="1.21 (2026-12-05)";
 function settings(){const n=st.trips.length,ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone,framed=window.top!==window;
  return `<div class="card set"><h2>${tx("Ustawienia","Settings")}</h2>
  <h3>${tx("Język","Language")}</h3><fieldset class="cty" style="margin:0"><label><input type="radio" name="lang" value="pl" ${st.lang!=="en"?"checked":""}><span>Polski</span></label><label><input type="radio" name="lang" value="en" ${st.lang==="en"?"checked":""}><span>English</span></label></fieldset>
@@ -487,12 +522,17 @@ $("trip").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v={a
  Object.assign(t,v);save();location.replace("#w-"+t.id)});
 let armWipe=0;const backup=()=>JSON.stringify({app:"checklista-gorska",ver:VER,lang:st.lang||"pl",tripit:!!st.tripit,email:st.email||"",wt:st.wt||{},trips:st.trips});
 $("trip").addEventListener("click",e=>{const id=e.target.id;
+ if(e.target.dataset&&e.target.dataset.rdel){const t=T(),[d,rid]=e.target.dataset.rdel.split("|");if(t&&t.routes&&t.routes[d]){t.routes[d]=t.routes[d].filter(r=>r.id!==rid);if(!t.routes[d].length)delete t.routes[d];save();render()}return}
  if(id==="expDl"){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([backup()],{type:"application/json"}));a.download=`checklista-gorska-${today()}.json`;document.body.appendChild(a);a.click();a.remove();toast(tx("Pobieranie kopii","Downloading backup"))}catch(err){toast(tx("Pobieranie niedostępne: użyj „Kopiuj kopię”","Download unavailable: use Copy backup"))}}
  if(id==="expCp"){(navigator.clipboard?navigator.clipboard.writeText(backup()):Promise.reject()).then(()=>toast(tx("Kopia skopiowana do schowka","Backup copied")),()=>toast(tx("Nie udało się skopiować","Copy failed")))}
  if(id==="impBtn"){importData($("impTxt").value)}
  if(id==="wipe"){const b=e.target;if(!armWipe){armWipe=1;b.textContent=tx("Usunąć wszystko? Dotknij ponownie","Delete everything? Tap again");b.classList.add("warn");setTimeout(()=>{armWipe=0;b.textContent=tx("Usuń wszystkie dane","Delete all data");b.classList.remove("warn")},3500);return}
   armWipe=0;st.trips=[];st.email="";st.tripit=false;save();render();toast(tx("Wszystkie dane usunięte","All data deleted"))}});
-$("trip").addEventListener("change",e=>{if(e.target.id==="notes"){const t=T();if(t){t.notes=e.target.value;save();toast(tx("Zapisano notatki","Notes saved"))}return}if(e.target.id==="avReg"){const t=T();if(t){t.avReg=e.target.value;save();render()}return}if(e.target.name==="lang"){st.lang=e.target.value;save();render();return}if(e.target.id==="tiOn"){st.tripit=e.target.checked;save();render();return}if(e.target.id==="impFile"&&e.target.files[0]){e.target.files[0].text().then(importData);e.target.value=""}});
+$("trip").addEventListener("change",async e=>{if(e.target.dataset&&e.target.dataset.gpx){const t=T(),f=e.target.files&&e.target.files[0],d=e.target.dataset.gpx;if(!t||!f)return;
+  try{if(f.size>15e6)throw new Error("big");const r=parseGpx(await f.text(),f.name);toast(tx("Wczytuję trasę…","Loading route…"));await fillEle(r);t.routes=t.routes||{};(t.routes[d]=t.routes[d]||[]).push(r);
+   const prev=localStorage.getItem(KEY);save();if(localStorage.getItem(KEY)===prev){t.routes[d].pop();toast(tx("Za mało miejsca w pamięci telefonu na tę trasę","Not enough storage for this route"))}else toast(tx(`Dodano trasę: ${r.name}`,`Route added: ${r.name}`))}
+  catch(err){toast(tx("To nie wygląda na plik GPX z trasą","This does not look like a GPX route file"))}render();return}
+ if(e.target.id==="notes"){const t=T();if(t){t.notes=e.target.value;save();toast(tx("Zapisano notatki","Notes saved"))}return}if(e.target.id==="avReg"){const t=T();if(t){t.avReg=e.target.value;save();render()}return}if(e.target.name==="lang"){st.lang=e.target.value;save();render();return}if(e.target.id==="tiOn"){st.tripit=e.target.checked;save();render();return}if(e.target.id==="impFile"&&e.target.files[0]){e.target.files[0].text().then(importData);e.target.value=""}});
 addEventListener("online",()=>{const r=route();if(r.v==="set")render();if(r.v==="trip")refreshLive(r.t)});addEventListener("offline",()=>{if(route().v==="trip")renderLiveOnly()});addEventListener("offline",()=>route().v==="set"&&render());
 let armDel=0;$("trip").addEventListener("click",e=>{const t=T();if(!t)return;
  if(e.target.id==="liveRef"){refreshLive(t,true);return}
