@@ -79,6 +79,13 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 .tips ul{padding:0 0 0 18px;list-style:disc}.tips li{border:0;padding:3px 0;font-size:14.5px}
 .tips a{color:var(--acc)}
 .gone{display:none}
+.grid label.wide{grid-column:1/-1}
+.cty{border:0;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.cty legend{font-size:14px;font-weight:600;margin-bottom:6px;padding:0}
+.cty label{cursor:pointer}.cty input{position:absolute;opacity:0;pointer-events:none}
+.cty span{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:15px}
+.cty input:checked+span{background:var(--sky);border-color:var(--sky);color:#fff}
+.cty input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
 @media(max-width:420px){.grid{grid-template-columns:minmax(0,1fr)}}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:var(--sky);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
@@ -150,8 +157,8 @@ enduro:{name:"Enduro",sub:"Lekki wyjazd rowerowy enduro",s:[
 };
 // Kraje: numery ratunkowe, porady, linki
 const K={
-PL:{n:"Polska",sos:[["GOPR/TOPR","985"],["GOPR/TOPR","601 100 300"],["Alarmowy","112"]],lav:["lawiny.topr.pl (Tatry)","https://lawiny.topr.pl"],tips:["W schroniskach nie zawsze zapłacisz kartą: weź gotówkę.","Bilety do parków narodowych (np. TPN) kupisz online, także zanim stracisz zasięg."]},
-SK:{n:"Słowacja",eu:1,cur:"EUR",sos:[["HZS (ratownictwo górskie)","18 300"],["Alarmowy","112"]],lav:["laviny.sk","https://www.laviny.sk"],car:"Elektroniczna winieta (eznamka.sk) na autostrady i drogi ekspresowe.",tips:["Akcja ratunkowa HZS jest płatna: ubezpieczenie musi obejmować ratownictwo górskie i śmigłowiec."]},
+PL:{n:"Polska",sos:[["GOPR/TOPR","985"],["GOPR/TOPR","601\u00a0100\u00a0300"],["Alarmowy","112"]],lav:["lawiny.topr.pl (Tatry)","https://lawiny.topr.pl"],tips:["W schroniskach nie zawsze zapłacisz kartą: weź gotówkę.","Bilety do parków narodowych (np. TPN) kupisz online, także zanim stracisz zasięg."]},
+SK:{n:"Słowacja",eu:1,cur:"EUR",sos:[["HZS (ratownictwo górskie)","18\u00a0300"],["Alarmowy","112"]],lav:["laviny.sk","https://www.laviny.sk"],car:"Elektroniczna winieta (eznamka.sk) na autostrady i drogi ekspresowe.",tips:["Akcja ratunkowa HZS jest płatna: ubezpieczenie musi obejmować ratownictwo górskie i śmigłowiec."]},
 CZ:{n:"Czechy",eu:1,cur:"CZK",sos:[["Horská služba","1210"],["Alarmowy","112"]],car:"Elektroniczna winieta (edalnice.cz) na autostrady.",tips:["Akcja ratunkowa może być płatna: sprawdź, czy ubezpieczenie obejmuje ratownictwo."]},
 AT:{n:"Austria",eu:1,cur:"EUR",sos:[["Bergrettung","140"],["Alarmowy","112"]],car:"Winieta (cyfrowa lub naklejka) na autostrady.",tips:["Akcja ratunkowa i śmigłowiec są płatne: ubezpieczenie z ratownictwem górskim to podstawa."]},
 IT:{n:"Włochy",eu:1,cur:"EUR",sos:[["Alarmowy","112"],["Pogotowie","118"]],car:"Autostrady płatne na bramkach, przygotuj kartę.",tips:["Na stokach obowiązkowe jest ubezpieczenie OC narciarza: kupisz je ze skipassem albo w polisie.","Kask jest obowiązkowy dla osób poniżej 18 lat."]},
@@ -168,28 +175,33 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const D=()=>st.d[st.act]||(st.d[st.act]={c:{},x:{},h:false,trip:null,edit:true});
 const $=id=>document.getElementById(id);
 const pd=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const cs=t=>(t.countries||[t.country]).filter(k=>K[k]);
+const names=t=>cs(t).map(k=>K[k].n).join(", ");
 const days=t=>Math.round((pd(t.to)-pd(t.from))/864e5)+1;
 const plf=(v,f)=>{const[a,b,c]=f.split(",");return v===1?a:(v%10>=2&&v%10<=4&&!(v%100>=12&&v%100<=14))?b:c};
 const fill=(s,n)=>s.replace(/\{(\w+)(?::([^}]+))?\}/g,(_,k,f)=>{const v={n:n,n1:n+1,h:Math.max(1,Math.ceil(n/2)),t:n>=3?2:1}[k];return f?`${v} ${plf(v,f)}`:v});
 const fmt=s=>pd(s).toLocaleDateString("pl-PL",{day:"numeric",month:"short"});
 function today(){const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`}
 // Sekcje zależne od wyjazdu
-function extra(t){const n=days(t),c=K[t.country],m=pd(t.from).getMonth()+1,win=WINTER.includes(m),out=[];
- const trip=[];
- if(c.eu!==undefined&&t.country!=="PL"){trip.push("*Dowód lub paszport","EKUZ|Europejska karta ubezpieczenia zdrowotnego","*Ubezpieczenie z ratownictwem górskim i śmigłowcem");if(c.cur)trip.push(`Waluta: ${c.cur}|Także trochę gotówki`)}
- if(c.car)trip.push(`Jadąc autem: ${c.car}`);
- trip.push(`Numer ratunkowy zapisany w telefonie: ${c.sos[0][1]}`);
- out.push([`Dla wyjazdu: ${c.n}`,trip]);
+function extra(t){const n=days(t),L=cs(t),m=pd(t.from).getMonth()+1,win=WINTER.includes(m),out=[],multi=L.length>1;
+ const trip=[],abroad=L.filter(k=>k!=="PL");
+ if(abroad.length){trip.push("*Dowód lub paszport","EKUZ|Europejska karta ubezpieczenia zdrowotnego",`*Ubezpieczenie z ratownictwem górskim i śmigłowcem|Musi obejmować: ${abroad.map(k=>K[k].n).join(", ")}`);
+  const cur=[...new Set(abroad.map(k=>K[k].cur).filter(Boolean))];if(cur.length)trip.push(`Waluta: ${cur.join(", ")}|Także trochę gotówki`)}
+ L.forEach(k=>{if(K[k].car)trip.push(`Jadąc autem${multi?" ("+K[k].n+")":""}: ${K[k].car}`)});
+ trip.push(`Numery ratunkowe zapisane w telefonie: ${L.map(k=>(multi?K[k].n+" ":"")+K[k].sos[0][1]).join(", ")}`);
+ if(multi)trip.push("Roaming i mapy offline dla wszystkich krajów trasy");
+ out.push([`Dla wyjazdu: ${names(t)}`,trip]);
  if(n>=2){const s=["Nocleg potwierdzony","Kosmetyczka i ręcznik szybkoschnący","Ubranie na wieczór i do spania","*Ładowarki do wszystkiego",`Własne leki na ${fill("{n:dzień,dni,dni}",n)}`];
   if(st.act==="trekking")s.push("Rezerwacja miejsc w schroniskach","Wkładka lub prześcieradło do śpiwora","Klapki do schroniska");
   out.push([`Wyjazd kilkudniowy (${n} dni)`,s])}
  if(st.act==="trekking"&&win)out.push(["Zimą na szlaku",["*Raczki lub raki","Stuptuty","Czekan|W wysokich partiach gór","*Komunikat lawinowy przeczytany","Ciepła kurtka puchowa","Termos z gorącym napojem","*Zapasowe baterie do czołówki|Dzień jest krótki"]]);
  return out}
-function tips(t){const n=days(t),c=K[t.country],m=pd(t.from).getMonth()+1,win=WINTER.includes(m),out=[...c.tips];
+function tips(t){const n=days(t),L=cs(t),m=pd(t.from).getMonth()+1,win=WINTER.includes(m),multi=L.length>1,out=L.flatMap(k=>K[k].tips.map(x=>multi?`${K[k].n}: ${x}`:x));
+ if(multi)out.unshift("Trasa przez granicę: w każdym kraju dzwonisz pod jego numer ratunkowy, a 112 działa wszędzie.");
  const left=Math.round((pd(t.from)-pd(today()))/864e5);
  if(left>=0&&left<=3)out.unshift("Wyjazd tuż-tuż: sprawdź prognozę i warunki, póki masz zasięg.");
  if(win&&[12,1].includes(m))out.push("Zimą dzień jest krótki, w grudniu zmrok zapada ok. 16:00: planuj powrót wcześniej.");
- if(t.country==="SK"&&st.act==="trekking"&&(m>=11||m<6||(m===6&&pd(t.from).getDate()<=15)))out.push("W słowackich Tatrach (TANAP) większość szlaków powyżej schronisk jest zamknięta od 1 listopada do 15 czerwca.");
+ if(L.includes("SK")&&st.act==="trekking"&&(m>=11||m<6||(m===6&&pd(t.from).getDate()<=15)))out.push("W słowackich Tatrach (TANAP) większość szlaków powyżej schronisk jest zamknięta od 1 listopada do 15 czerwca.");
  if(st.act==="trekking"&&!win&&m>=6&&m<=8)out.push("Latem burze przychodzą zwykle po południu: wychodź wcześnie.");
  if(st.act==="enduro"&&win)out.push("Zimą większość bike parków jest zamknięta: sprawdź, czy trasy działają.");
  if((st.act==="skitury"||st.act==="narty")&&!win)out.push("Poza sezonem zimowym sprawdź, czy ośrodek lub lodowiec są otwarte.");
@@ -197,20 +209,21 @@ function tips(t){const n=days(t),c=K[t.country],m=pd(t.from).getMonth()+1,win=WI
  return out}
 function item(id,raw,own,checked,n){const star=raw[0]==="*",[t,nt]=fill(star?raw.slice(1):raw,n).split("|");
  return `<li class="${checked?"c":""}"><label><input type="checkbox" data-id="${esc(id)}" ${checked?"checked":""}><span class="t"><span>${star?'<span class="star">★</span>':""}${esc(t)}</span>${nt?`<span class="n">${esc(nt)}</span>`:""}</span>${own?`<button class="del" type="button" data-del="${esc(id)}" aria-label="Usuń ${esc(t)}">×</button>`:""}</label></li>`}
-function tripForm(d){const t=d.trip||{from:today(),to:today(),country:"PL",place:""};
+function tripForm(d){const t=d.trip||{from:today(),to:today(),countries:["PL"],place:""},sel=cs(t);
  return `<form class="card" id="tripForm"><h2>Twój wyjazd: ${esc(A[st.act].name.toLowerCase())}</h2><p class="m">Podaj daty i miejsce. Dopasuję ilości rzeczy do liczby dni i dodam porady dla kraju i pory roku.</p>
  <div class="grid"><label>Początek<input type="date" name="from" value="${esc(t.from)}" required></label><label>Koniec<input type="date" name="to" value="${esc(t.to)}" required></label>
- <label>Kraj<select name="country">${Object.entries(K).map(([k,v])=>`<option value="${k}" ${k===t.country?"selected":""}>${v.n}</option>`).join("")}</select></label>
- <label>Miejscowość<input name="place" value="${esc(t.place)}" placeholder="np. Zakopane" maxlength="60" required></label></div>
+ <label class="wide">Miejscowość lub trasa<input name="place" value="${esc(t.place)}" placeholder="np. Zakopane" maxlength="60" required></label></div>
+ <fieldset class="cty"><legend>Kraje (zaznacz wszystkie na trasie)</legend>${Object.entries(K).map(([k,v])=>`<label><input type="checkbox" name="cty" value="${k}" ${sel.includes(k)?"checked":""}><span>${v.n}</span></label>`).join("")}</fieldset>
  <p class="err" id="tripErr"></p><button class="go" type="submit">${d.trip?"Zapisz zmiany":"Pokaż moją listę"}</button></form>`}
-function tripCard(t){const n=days(t),c=K[t.country],tp=tips(t),lav=(st.act==="skitury"||(st.act==="trekking"&&WINTER.includes(pd(t.from).getMonth()+1)))?(c.lav||["avalanches.org (Europa)","https://www.avalanches.org"]):null;
- return `<div class="card"><div class="sum"><div><b>${esc(t.place)}, ${esc(c.n)}</b><span>${fmt(t.from)}${t.from!==t.to?" – "+fmt(t.to):""} · ${fill("{n:dzień,dni,dni}",n)}</span></div><button type="button" id="editTrip">Zmień</button></div>
- ${tp.length||lav?`<div class="tips"><h3>Ważne na ten wyjazd</h3><ul>${tp.map(x=>`<li>${esc(x)}</li>`).join("")}${lav?`<li>Komunikat lawinowy: <a href="${lav[1]}" target="_blank" rel="noopener">${esc(lav[0])}</a></li>`:""}</ul></div>`:""}</div>`}
+function tripCard(t){const n=days(t),L=cs(t),tp=tips(t),wantLav=st.act==="skitury"||(st.act==="trekking"&&WINTER.includes(pd(t.from).getMonth()+1));
+ let lav=null;if(wantLav){const ls=L.map(k=>K[k].lav).filter(Boolean);if(L.some(k=>!K[k].lav))ls.push(["avalanches.org (Europa)","https://www.avalanches.org"]);lav=ls}
+ return `<div class="card"><div class="sum"><div><b>${esc(t.place)}, ${esc(names(t))}</b><span>${fmt(t.from)}${t.from!==t.to?" – "+fmt(t.to):""} · ${fill("{n:dzień,dni,dni}",n)}</span></div><button type="button" id="editTrip">Zmień</button></div>
+ ${tp.length||lav?`<div class="tips"><h3>Ważne na ten wyjazd</h3><ul>${tp.map(x=>`<li>${esc(x)}</li>`).join("")}${lav?`<li>Komunikat lawinowy: ${lav.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join(", ")}</li>`:""}</ul></div>`:""}</div>`}
 function render(){const a=A[st.act],d=D(),t=d.trip;
  $("tabs").innerHTML=ORDER.map(k=>`<button role="tab" type="button" data-k="${k}" aria-selected="${k===st.act}">${A[k].name}</button>`).join("");
  $("sub").textContent=a.sub+". Działa też bez zasięgu.";
- const c=K[t?t.country:"PL"];
- $("sosTxt").innerHTML=`<strong>Numery ratunkowe (${esc(c.n)}):</strong> `+c.sos.map(([l,num])=>`${esc(l)} <a href="tel:${num.replace(/\s/g,"")}">${esc(num)}</a>`).join(", ")+". Aplikacja Ratunek działa w Polsce i wysyła ratownikom Twoją pozycję.";
+ const L=t?cs(t):["PL"];
+ $("sosTxt").innerHTML=L.map(k=>`<strong>Numery ratunkowe, ${esc(K[k].n)}:</strong> `+K[k].sos.map(([l,num])=>`${esc(l)} <a href="tel:${num.replace(/\s/g,"")}">${esc(num)}</a>`).join(", ")+".").join("<br>")+(L.includes("PL")?" Aplikacja Ratunek działa w Polsce i wysyła ratownikom Twoją pozycję.":"");
  const editing=!t||d.edit;
  $("trip").innerHTML=editing?tripForm(d):tripCard(t);
  $("prog").classList.toggle("gone",editing);$("list").classList.toggle("gone",editing);
@@ -225,7 +238,8 @@ function render(){const a=A[st.act],d=D(),t=d.trip;
  const p=all?Math.round(done*100/all):0;$("pct").textContent=p+"%";$("cnt").textContent=`spakowane ${done} z ${all}`;$("barI").style.width=p+"%";}
 let tt;const toast=m=>{const el=$("toast");el.textContent=m;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),2200)};
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.act=b.dataset.k;save();render();window.scrollTo(0,0)});
-$("trip").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v={from:f.from.value,to:f.to.value,country:f.country.value,place:f.place.value.trim()};
+$("trip").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v={from:f.from.value,to:f.to.value,countries:[...f.querySelectorAll('input[name=cty]:checked')].map(x=>x.value),place:f.place.value.trim()};
+ if(!v.countries.length){$("tripErr").textContent="Zaznacz co najmniej jeden kraj.";return}
  if(!v.from||!v.to||!v.place){$("tripErr").textContent="Uzupełnij daty i miejscowość.";return}
  if(pd(v.to)<pd(v.from)){$("tripErr").textContent="Koniec nie może być przed początkiem.";return}
  if(days(v)>60){$("tripErr").textContent="Wyjazd dłuższy niż 60 dni? Sprawdź daty.";return}
