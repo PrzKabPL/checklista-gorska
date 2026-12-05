@@ -153,7 +153,6 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 <main id="list"></main>
 <footer class="sos">
   <p id="sosTxt"></p>
-  <p id="foot">Listy na podstawie projectsinmotion.pl/plecak-w-gory, rozszerzone o narty, skitury i enduro. Odhaczenia i własne pozycje zapisują się tylko na tym telefonie.</p>
 </footer>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -408,7 +407,7 @@ function liveCard(t){const L=t.live||{},wx=L.wx,pt=L.pt;
  <div class="tools"><button type="button" id="liveRef" ${busy||!navigator.onLine?"disabled":""}>${tx("Odśwież","Refresh")}</button><span class="m upd">${st0}</span></div>
  <p class="m src">${tx("Prognoza","Forecast")}: Open-Meteo. ${tx("Oficjalne ostrzeżenia","Official warnings")}: <a href="https://meteoalarm.org" target="_blank" rel="noopener">meteoalarm.org</a></p></div>${avBlock(t)}`}
 function renderLiveOnly(){const el=document.getElementById("liveBox"),t=T();if(el&&t)el.innerHTML=liveCard(t)}
-const VER="1.16 (2026-12-05)";
+const VER="1.17 (2026-12-05)";
 function settings(){const n=st.trips.length,ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone,framed=window.top!==window;
  return `<div class="card set"><h2>${tx("Ustawienia","Settings")}</h2>
  <h3>${tx("Język","Language")}</h3><fieldset class="cty" style="margin:0"><label><input type="radio" name="lang" value="pl" ${st.lang!=="en"?"checked":""}><span>Polski</span></label><label><input type="radio" name="lang" value="en" ${st.lang==="en"?"checked":""}><span>English</span></label></fieldset>
@@ -440,7 +439,7 @@ function home(){const td=today(),up=st.trips.filter(t=>t.to>=td).sort((a,b)=>a.f
  ${past.length?`<h2 class="hd">${tx("Minione","Past")}</h2><div class="pastl">${past.map(row).join("")}</div>`:""}`}
 function render(){const r=route(),t=r.t;
  document.documentElement.lang=st.lang==="en"?"en":"pl";document.title=tx("Checklista górska","Mountain checklist");$("ttl").textContent=document.title;
- $("legend").textContent=tx("łatwo zapomnieć","easy to forget");$("foot").textContent=tx("Listy na podstawie projectsinmotion.pl/plecak-w-gory, rozszerzone o narty, skitury i enduro. Odhaczenia i własne pozycje zapisują się tylko na tym telefonie.","Lists based on projectsinmotion.pl/plecak-w-gory, extended with skiing, ski touring and enduro. Ticks and your own items are saved only on this phone.");
+ $("legend").textContent=tx("łatwo zapomnieć","easy to forget");
  $("tabs").innerHTML=r.v==="home"?`<a class="back right" href="#ustawienia">${tx("Ustawienia","Settings")}</a>`:`<a class="back" href="#"><span aria-hidden="true" style="font-size:20px;line-height:1">‹</span>${tx("Moje wyprawy","My trips")}</a>`;
  $("sub").textContent=(t&&r.v==="trip"?tu(A[t.act].sub):tx("Twoje wyprawy w góry","Your mountain trips"))+tx(". Działa też bez zasięgu.",". Works without signal too.");
  if(!armed)$("resetBtn").textContent=tx("Zacznij od nowa","Start over");
