@@ -111,6 +111,11 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 .wx td.n{text-align:right;font-variant-numeric:tabular-nums}.wx tr.bad td{background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .upd{margin:0;align-self:center}.src{font-size:13px}button:disabled{opacity:.5}
 #avReg{font:16px system-ui,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.ban{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:10px;padding:10px 12px;font-size:14.5px}
+.turn{margin-top:4px}.turn span{display:block;font-size:13px}
+.prev p{white-space:normal}
+#notes{width:100%;font:15px system-ui,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.wt input{width:74px;font:15px system-ui,sans-serif;padding:6px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right}
 .gone{display:none}
 .grid label.wide{grid-column:1/-1}
 .cty{border:0;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
@@ -138,9 +143,9 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 <section class="trip" id="trip"></section>
 <section class="prog" id="prog">
   <div class="row"><div><b id="pct">0%</b> <span id="cnt" style="color:var(--mut)"></span></div>
-  <div class="tools"><button id="hideBtn" type="button">Ukryj spakowane</button><button id="resetBtn" type="button">Zacznij od nowa</button></div></div>
+  <div class="tools"><button id="hideBtn" type="button">Ukryj spakowane</button><button id="wtBtn" type="button">Waga</button><button id="resetBtn" type="button">Zacznij od nowa</button></div></div>
   <div class="bar"><i id="barI" style="width:0"></i></div>
-  <p class="legend"><span class="star">★</span><span id="legend">łatwo zapomnieć</span></p>
+  <p class="legend"><span class="star">★</span><span id="legend">łatwo zapomnieć</span></p><p class="legend" id="wsum"></p>
 </section>
 <main id="list"></main>
 <footer class="sos">
@@ -248,21 +253,35 @@ function tips(t){const n=days(t),L=cs(t),m=pd(t.from).getMonth()+1,win=WINTER.in
  if((t.act==="skitury"||t.act==="narty")&&!win)out.push("Poza sezonem zimowym sprawdź, czy ośrodek lub lodowiec są otwarte.");
  if(n>=5)out.push(`Dłuższy wyjazd (${n} dni): sprawdź, gdzie na miejscu wypierzesz ubrania.`);
  return out}
-function item(id,raw,own,checked,tr){const star=raw[0]==="*",[m0,n0]=(star?raw.slice(1):raw).split("|"),t=own?m0:mainL(m0,tr),nt=noteL(n0,tr);
- return `<li class="${checked?"c":""}"><label><input type="checkbox" data-id="${esc(id)}" ${checked?"checked":""}><span class="t"><span>${star?'<span class="star">★</span>':""}${esc(t)}</span>${nt?`<span class="n">${esc(nt)}</span>`:""}</span>${own?`<button class="del" type="button" data-del="${esc(id)}" aria-label="${tx("Usuń","Remove")} ${esc(t)}">×</button>`:""}</label></li>`}
+const wkey=raw=>(raw[0]==="*"?raw.slice(1):raw).split("|")[0];
+function item(id,raw,own,checked,tr){const star=raw[0]==="*",[m0,n0]=(star?raw.slice(1):raw).split("|"),t=own?m0:mainL(m0,tr),nt=noteL(n0,tr),wk=wkey(raw),wv=(st.wt||{})[wk];
+ return `<li class="${checked?"c":""}"><label><input type="checkbox" data-id="${esc(id)}" ${checked?"checked":""}><span class="t"><span>${star?'<span class="star">★</span>':""}${esc(t)}</span>${nt?`<span class="n">${esc(nt)}</span>`:""}</span>${tr.wm?`<span class="wt"><input type="number" inputmode="numeric" min="0" max="50000" step="1" data-w="${esc(wk)}" value="${wv??""}" aria-label="${tx("Waga w gramach","Weight in grams")}: ${esc(t)}" placeholder="g"></span>`:""}${own?`<button class="del" type="button" data-del="${esc(id)}" aria-label="${tx("Usuń","Remove")} ${esc(t)}">×</button>`:""}</label></li>`}
 function tripForm(t,isNew){const sel=cs(t);
  return `<form class="card" id="tripForm"><h2>${isNew?tx("Nowa wyprawa","New trip"):tx("Zmień wyprawę","Edit trip")}</h2><p class="m">${tx("Podaj aktywność, daty i miejsce. Dopasuję ilości rzeczy do liczby dni i dodam porady dla kraju i pory roku.","Choose the activity, dates and place. Quantities will match the number of days, with tips for the country and season.")}</p>
  <fieldset class="cty"><legend>${tx("Aktywność","Activity")}</legend>${ORDER.map(k=>`<label><input type="radio" name="act" value="${k}" ${k===t.act?"checked":""}><span>${tu(A[k].name)}</span></label>`).join("")}</fieldset>
  <div class="grid" style="margin-top:12px"><label>${tx("Początek","Start")}<input type="date" name="from" value="${esc(t.from)}" required></label><label>${tx("Koniec","End")}<input type="date" name="to" value="${esc(t.to)}" required></label>
- <label class="wide">${tx("Miejscowość lub trasa","Town or route")}<input name="place" value="${esc(t.place)}" placeholder="${tx("np. Zakopane","e.g. Zakopane")}" maxlength="60" required></label></div>
+ <label class="wide">${tx("Miejscowość lub trasa","Town or route")}<input name="place" value="${esc(t.place)}" placeholder="${tx("np. Zakopane","e.g. Zakopane")}" maxlength="60" required></label>
+ <label>${tx("Wysokość celu, m n.p.m. (opcjonalnie)","Target altitude, m (optional)")}<input type="number" name="alt" inputmode="numeric" min="0" max="8000" step="1" value="${t.alt??""}" placeholder="${tx("np. 2499","e.g. 2499")}"></label>
+ <label>${tx("Czas zejścia, godz.","Descent time, hours")}<input type="number" name="desc" inputmode="decimal" min="0.5" max="12" step="0.5" value="${t.desc??2}"></label></div>
  <fieldset class="cty"><legend>${tx("Kraje (zaznacz wszystkie na trasie)","Countries (select all on the route)")}</legend>${Object.entries(K).map(([k,v])=>`<label><input type="checkbox" name="cty" value="${k}" ${sel.includes(k)?"checked":""}><span>${cn(k)}</span></label>`).join("")}</fieldset>
  <p class="err" id="tripErr"></p><button class="go" type="submit">${isNew?tx("Zapisz i pokaż listę","Save and show list"):tx("Zapisz zmiany","Save changes")}</button>
  ${isNew?"":`<div class="tools" style="margin-top:10px"><button type="button" id="delTrip">${tx("Usuń wyprawę","Delete trip")}</button></div>`}</form>`}
+function remind(t){const left=Math.round((pd(t.from)-pd(today()))/864e5),framed=window.top!==window;
+ const ban=left===1||left===0?`<div class="ban"><b>${left===1?tx("Jutro wyjazd.","Leaving tomorrow."):tx("Dziś wyjazd.","Leaving today.")}</b> ${tx("Otwórz aplikację z zasięgiem, żeby pobrać świeży komunikat lawinowy i prognozę. Po wyjeździe w góry dane zostaną w telefonie.","Open the app while you have signal to get the latest avalanche bulletin and forecast. They stay on the phone in the mountains.")}</div>`:"";
+ const cal=left>=1&&!framed?`<div class="tools" style="margin-top:8px"><button type="button" id="icsBtn">${tx("Przypomnienie w kalendarzu (dzień przed, 19:00)","Calendar reminder (day before, 7 pm)")}</button></div>`:"";
+ return ban||cal?`<div class="tips">${ban}${cal}</div>`:""}
+function ics(t){const d=addD(t.from,-1).replace(/-/g,""),u=`${location.origin}${location.pathname}#w-${t.id}`,now=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+ const s=tx(`Jutro wyprawa: ${t.place}`,`Trip tomorrow: ${t.place}`),b=tx("Otwórz Checklistę górską z zasięgiem: odśwież komunikat lawinowy i prognozę, dokończ pakowanie.","Open the Mountain checklist with signal: refresh the avalanche bulletin and forecast, finish packing.");
+ const e=x=>String(x).replace(/[\\;,]/g,m=>"\\"+m).replace(/\n/g,"\\n");
+ return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//checklista-gorska//PL","BEGIN:VEVENT",`UID:trip-${t.id}-${d}@checklista-gorska`,`DTSTAMP:${now}`,`DTSTART:${d}T190000`,`DTEND:${d}T191500`,`SUMMARY:${e(s)}`,`DESCRIPTION:${e(b+" "+u)}`,`URL:${u}`,"BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${e(s)}`,"TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")}
 function tripCard(t){const n=days(t),L=cs(t),tp=tips(t),wantLav=t.act==="skitury"||(t.act==="trekking"&&WINTER.includes(pd(t.from).getMonth()+1));
  let lav=null;if(wantLav){const ls=L.map(k=>K[k].lav).filter(Boolean);if(L.some(k=>!K[k].lav))ls.push([tx("avalanches.org (Europa)","avalanches.org (Europe)"),"https://www.avalanches.org"]);lav=ls}
  return `<div class="card"><div class="sum"><div><b>${esc(t.place)}, ${esc(namesL(t))}</b><span>${fmt(t.from)}${t.from!==t.to?" – "+fmt(t.to):""} · ${tx(fill("{n:dzień,dni,dni}",n),fill("{n:day,days}",n))}</span></div><span class="btns"><button type="button" id="editTrip">${tx("Zmień","Edit")}</button><button type="button" id="copyTrip">${tx("Powtórz","Repeat")}</button></span></div>
+ ${remind(t)}
+ ${t.prev?`<div class="tips prev"><h3>${tx("Notatki z poprzedniej wyprawy","Notes from the previous trip")}</h3><p class="m">${esc(t.prev).replace(/\n/g,"<br>")}</p></div>`:""}
  <div id="liveBox">${liveCard(t)}</div>
  ${tp.length||lav?`<div class="tips"><h3>${tx("Ważne na ten wyjazd","Important for this trip")}</h3><ul>${tp.map(x=>`<li>${esc(tipL(x))}</li>`).join("")}${lav?`<li>${tx("Komunikat lawinowy:","Avalanche bulletin:")} ${lav.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join(", ")}</li>`:""}</ul></div>`:""}
+ <div class="tips"><h3>${tx("Na następny raz","For next time")}</h3><textarea id="notes" rows="3" placeholder="${tx("Czego zabrakło, co było zbędne, co kupić. Przy „Powtórz” notatki przejdą do nowej wyprawy.","What was missing or unnecessary, what to buy. Repeat carries these notes to the new trip.")}">${esc(t.notes||"")}</textarea></div>
  ${st.tripit?`<div class="tips"><h3>TripIt</h3>${st.email?`<p class="m">${tx("Otworzy się Twoja poczta z gotowym mailem po angielsku do plans@tripit.com. Wyślij go z adresu","Your mail app will open with a ready email to plans@tripit.com. Send it from")}: <b>${esc(st.email)}</b>.</p>
  <div class="tools"><a class="tbtn" href="${tripMail(t)}">${tx("Wyślij do TripIt","Send to TripIt")}</a><button type="button" id="copyList">${tx("Kopiuj listę","Copy list")}</button></div>`:`<p class="m">${tx("Podaj adres e-mail konta TripIt w","Enter your TripIt email in")} <a href="#ustawienia">${tx("Ustawieniach","Settings")}</a>.</p>`}</div>`:""}</div>`}
 // Tłumaczenia na angielski (mail do TripIt)
@@ -314,6 +333,7 @@ const PROB={new_snow:["świeży śnieg","new snow"],wind_slab:["śnieg przewiany
 const WMO=c=>c>=95?tx("burza","thunderstorm"):c>=85?tx("przelotny śnieg","snow showers"):c>=80?tx("przelotny deszcz","rain showers"):c>=71?tx("śnieg","snow"):c>=61?tx("deszcz","rain"):c>=51?tx("mżawka","drizzle"):c>=45?tx("mgła","fog"):c>=3?tx("pochmurno","overcast"):c>=1?tx("częściowe zachmurzenie","partly cloudy"):tx("bezchmurnie","clear");
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const hm=s=>s?s.slice(11,16):"";
+const turnAt=(ss,hrs)=>{const[H,M]=ss.slice(11,16).split(":").map(Number);let m=H*60+M-Math.round(hrs*60);if(m<0)m=0;return `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`};
 const needAv=t=>(t.act==="skitury"||t.act==="narty"||(t.act==="trekking"&&WINTER.includes(pd(t.from).getMonth()+1)))&&cs(t).some(k=>AVC[k]||k==="NO");
 async function getJ(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 async function geocode(t){const L=cs(t).filter(k=>k!=="XX"),q=[t.place,t.place.split(/[ ,]/)[0]];
@@ -321,7 +341,7 @@ async function geocode(t){const L=cs(t).filter(k=>k!=="XX"),q=[t.place,t.place.s
   const r=j.results&&j.results[0];if(r)return{name:r.name,adm:r.admin1||"",lat:r.latitude,lon:r.longitude,elev:r.elevation,cc:r.country_code}}
  return null}
 async function fetchWx(pt,t){const td=today(),last=addD(td,15),s=t.from>td?t.from:td,e=t.to<last?t.to:last;if(s>e)return{days:[],from:addD(t.from,-15)};
- const j=await getJ(`https://api.open-meteo.com/v1/forecast?latitude=${pt.lat}&longitude=${pt.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_min,wind_gusts_10m_max,precipitation_sum,snowfall_sum,sunrise,sunset&timezone=auto&start_date=${s}&end_date=${e}`);
+ const j=await getJ(`https://api.open-meteo.com/v1/forecast?latitude=${pt.lat}&longitude=${pt.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_min,wind_gusts_10m_max,precipitation_sum,snowfall_sum,sunrise,sunset&timezone=auto&start_date=${s}&end_date=${e}${t.alt?"&elevation="+t.alt:""}`);
  const d=j.daily;return{elev:j.elevation,days:d.time.map((x,i)=>({d:x,c:d.weather_code[i],tx:d.temperature_2m_max[i],tn:d.temperature_2m_min[i],fl:d.apparent_temperature_min[i],g:d.wind_gusts_10m_max[i],p:d.precipitation_sum[i],sn:d.snowfall_sum[i],sr:d.sunrise[i],ss:d.sunset[i]}))}}
 async function fetchAv(pt,t){const out=[],td=today(),day=t.from>td?(t.from<=addD(td,1)?t.from:td):td;
  if(cs(t).includes("NO")&&pt.cc==="NO"){try{const j=await getJ(`https://api01.nve.no/hydrology/forecast/avalanche/v6.3.0/api/AvalancheWarningByCoordinates/Simple/${pt.lat}/${pt.lon}/2/${day}/${addD(day,1)}`);
@@ -333,7 +353,7 @@ async function fetchAv(pt,t){const out=[],td=today(),day=t.from>td?(t.from<=addD
    (b.regions||[]).forEach(r=>{if(!out.some(o=>o.id===r.regionID))out.push({id:r.regionID,name:r.name||RNAME[r.regionID]||r.regionID,lvl,el,pr,day:vd,src:"avalanche.report (EAWS)"})})})}
  return out.sort((a,b)=>(a.name>b.name?1:-1))}
 let busy=0;
-async function refreshLive(t,force){if(busy||!navigator.onLine)return;const L=t.live||(t.live={}),gk=t.place+"|"+cs(t).join(),dk=gk+"|"+t.from+t.to+t.act+(st.lang||"");if(!force&&L.at&&Date.now()-L.at<36e5&&L.dk===dk)return;
+async function refreshLive(t,force){if(busy||!navigator.onLine)return;const L=t.live||(t.live={}),gk=t.place+"|"+cs(t).join(),dk=gk+"|"+t.from+t.to+t.act+(st.lang||"")+(t.alt||"");if(!force&&L.at&&Date.now()-L.at<36e5&&L.dk===dk)return;
  busy=1;renderLiveOnly();try{if(!L.pt||L.gk!==gk){L.pt=await geocode(t);L.gk=gk;delete t.avReg}
   if(L.pt){L.wx=await fetchWx(L.pt,t);L.av=needAv(t)?await fetchAv(L.pt,t):null}L.err=L.pt?"":"geo";L.at=Date.now();L.dk=dk}catch(e){L.err="net";L.at=Date.now();L.dk=dk}
  busy=0;save();if(T()===t)render()}
@@ -365,13 +385,14 @@ function liveCard(t){const L=t.live||{},wx=L.wx,pt=L.pt;
   else{const all=wx.days.flatMap(d=>wxWarn(d).map(w=>`${fmt(d.d)}: ${w}`));
    body+=`${all.length?`<ul class="warn">${all.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:`<p class="m ok">${tx("Brak groźnych zjawisk w prognozie na ten termin.","No hazardous weather in the forecast for these dates.")}</p>`}
    <div class="scroll"><table class="wx"><thead><tr><th>${tx("Dzień","Day")}</th><th>${tx("Pogoda","Weather")}</th><th>°C</th><th>${tx("Porywy","Gusts")}</th><th>${tx("Opad","Precip.")}</th><th>${tx("Słońce","Sun")}</th></tr></thead><tbody>
-   ${wx.days.map(d=>`<tr class="${wxWarn(d).length?"bad":""}"><td>${fmt(d.d)}</td><td>${WMO(d.c)}</td><td class="n">${Math.round(d.tn)}…${Math.round(d.tx)}</td><td class="n">${Math.round(d.g)} km/h</td><td class="n">${d.sn>=0.5?Math.round(d.sn)+" cm":Math.round(d.p*10)/10+" mm"}</td><td class="n">${hm(d.sr)===hm(d.ss)?tx("noc polarna","polar night"):hm(d.sr)+"–"+hm(d.ss)}</td></tr>`).join("")}</tbody></table></div>`}}
+   ${wx.days.map(d=>`<tr class="${wxWarn(d).length?"bad":""}"><td>${fmt(d.d)}</td><td>${WMO(d.c)}</td><td class="n">${Math.round(d.tn)}…${Math.round(d.tx)}</td><td class="n">${Math.round(d.g)} km/h</td><td class="n">${d.sn>=0.5?Math.round(d.sn)+" cm":Math.round(d.p*10)/10+" mm"}</td><td class="n">${hm(d.sr)===hm(d.ss)?tx("noc polarna","polar night"):hm(d.sr)+"–"+hm(d.ss)}</td></tr>`).join("")}</tbody></table></div>
+   <p class="m turn"><b>${tx("Zacznij schodzić najpóźniej","Start descending by")}:</b> ${wx.days.filter(d=>hm(d.sr)!==hm(d.ss)).map(d=>`${fmt(d.d)} ${turnAt(d.ss,t.desc||2)}`).join(", ")||tx("noc polarna: planuj z czołówką","polar night: plan with a headlamp")}. <span>${tx(`Zachód słońca minus ${String(t.desc||2).replace(".",",")} h zejścia (zmienisz w wyprawie).`,`Sunset minus ${t.desc||2} h descent (change it in the trip).`)}</span></p>`}}
  return `<div class="tips live"><h3>${tx("Pogoda i ostrzeżenia na Twój termin","Weather and warnings for your dates")}</h3>
- ${pt?`<p class="m">${tx("Punkt prognozy","Forecast point")}: ${esc(pt.name)}${pt.adm?", "+esc(pt.adm):""}${wx&&wx.elev!=null?` (${Math.round(wx.elev)} m n.p.m.)`.replace(" n.p.m.",tx(" n.p.m.","")):""}</p>`:""}${body}
+ ${pt?`<p class="m">${tx("Punkt prognozy","Forecast point")}: ${esc(pt.name)}${pt.adm?", "+esc(pt.adm):""}${wx&&wx.elev!=null?` · ${t.alt?tx("na wysokości celu","at target altitude"):tx("wysokość","altitude")} ${Math.round(wx.elev)} m`:""}</p>`:""}${body}
  <div class="tools"><button type="button" id="liveRef" ${busy||!navigator.onLine?"disabled":""}>${tx("Odśwież","Refresh")}</button><span class="m upd">${st0}</span></div>
  <p class="m src">${tx("Prognoza","Forecast")}: Open-Meteo. ${tx("Oficjalne ostrzeżenia","Official warnings")}: <a href="https://meteoalarm.org" target="_blank" rel="noopener">meteoalarm.org</a></p></div>${avBlock(t)}`}
 function renderLiveOnly(){const el=document.getElementById("liveBox"),t=T();if(el&&t)el.innerHTML=liveCard(t)}
-const VER="1.8 (2026-12-05)";
+const VER="1.9 (2026-12-05)";
 function settings(){const n=st.trips.length,ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone,framed=window.top!==window;
  return `<div class="card set"><h2>${tx("Ustawienia","Settings")}</h2>
  <h3>${tx("Język","Language")}</h3><fieldset class="cty" style="margin:0"><label><input type="radio" name="lang" value="pl" ${st.lang!=="en"?"checked":""}><span>Polski</span></label><label><input type="radio" name="lang" value="en" ${st.lang==="en"?"checked":""}><span>English</span></label></fieldset>
@@ -391,7 +412,7 @@ function settings(){const n=st.trips.length,ctl=!!(navigator.serviceWorker&&navi
  <h3>${tx("Usuwanie","Delete")}</h3><div class="tools"><button type="button" id="wipe">${tx("Usuń wszystkie dane","Delete all data")}</button></div></div>`}
 function importData(txt){try{const o=JSON.parse(txt);if(!o||!Array.isArray(o.trips))throw 0;
  const ids=new Set(st.trips.map(t=>t.id));let k=0;o.trips.forEach(t=>{if(!t||!A[t.act]||!t.from||!t.to)return;const c={...t,c:t.c||{},x:t.x||{}};if(ids.has(c.id))c.id=st.seq++;st.seq=Math.max(st.seq,c.id+1);st.trips.push(c);k++});
- if(!st.email&&o.email)st.email=o.email;save();render();toast(tx(`Wczytano wyprawy: ${k}`,`Trips loaded: ${k}`))}catch(e){toast(tx("To nie wygląda na kopię z tej aplikacji","This doesn't look like a backup from this app"))}}
+ if(!st.email&&o.email)st.email=o.email;if(o.wt)st.wt=Object.assign({},o.wt,st.wt||{});save();render();toast(tx(`Wczytano wyprawy: ${k}`,`Trips loaded: ${k}`))}catch(e){toast(tx("To nie wygląda na kopię z tej aplikacji","This doesn't look like a backup from this app"))}}
 const route=()=>{const h=location.hash.slice(1),m=h.match(/^w-(\d+)(-edycja)?$/);if(h==="nowa")return{v:"new"};if(h==="ustawienia")return{v:"set"};if(m){const t=st.trips.find(x=>x.id===+m[1]);if(t)return{v:m[2]?"edit":"trip",t}}return{v:"home"}};
 const pctOf=t=>{const n=days(t);let all=0,done=0;extra(t).concat(A[t.act].s).forEach(([ti,items])=>{const ids=items.map(r=>`${ti}:${r}`).concat((t.x[ti]||[]).map(o=>`${ti}:own:${o.id}`));all+=ids.length;done+=ids.filter(i=>t.c[i]).length});return all?Math.round(done*100/all):0};
 let draft=null;
@@ -415,45 +436,50 @@ function render(){const r=route(),t=r.t;
  if(r.v==="new"){$("trip").innerHTML=tripForm(draft||{act:"narty",from:today(),to:today(),countries:["PL"],place:""},true);$("list").innerHTML="";return}
  if(r.v==="edit"){$("trip").innerHTML=tripForm(t,false);$("list").innerHTML="";return}
  $("trip").innerHTML=tripCard(t);setTimeout(()=>refreshLive(t),0);
- const n=days(t);let all=0,done=0;
+ const n=days(t);let all=0,done=0,wAll=0,wDone=0;
  $("list").innerHTML=extra(t).concat(A[t.act].s).map(([title,items])=>{const own=(t.x[title]||[]);
   const rows=items.map(r=>[`${title}:${r}`,r,false]).concat(own.map(o=>[`${title}:own:${o.id}`,o.t,true]));
-  const k=rows.filter(r=>t.c[r[0]]).length;all+=rows.length;done+=k;
+  const k=rows.filter(r=>t.c[r[0]]).length;all+=rows.length;done+=k;rows.forEach(r=>{const w=+((st.wt||{})[wkey(r[1])]||0);wAll+=w;if(t.c[r[0]])wDone+=w});
   return `<details open><summary>${esc(mainL(title,t))}<small class="${k===rows.length?"done":""}">${k}/${rows.length}</small></summary><ul>${rows.map(r=>item(r[0],r[1],r[2],!!t.c[r[0]],t)).join("")}</ul><form class="add" data-s="${esc(title)}"><input name="t" placeholder="${tx("Dodaj własną pozycję","Add your own item")}" aria-label="${tx("Dodaj własną pozycję","Add your own item")}" maxlength="120"><button type="submit">${tx("Dodaj","Add")}</button></form></details>`}).join("");
  $("list").classList.toggle("hide",!!t.h);$("hideBtn").classList.toggle("on",!!t.h);
  $("hideBtn").textContent=t.h?tx("Pokaż spakowane","Show packed"):tx("Ukryj spakowane","Hide packed");
- const p=all?Math.round(done*100/all):0;$("pct").textContent=p+"%";$("cnt").textContent=tx(`spakowane ${done} z ${all}`,`packed ${done} of ${all}`);$("barI").style.width=p+"%";}
+ const p=all?Math.round(done*100/all):0;$("pct").textContent=p+"%";$("cnt").textContent=tx(`spakowane ${done} z ${all}`,`packed ${done} of ${all}`);$("barI").style.width=p+"%";
+ const kg=g=>(g/1000).toLocaleString(st.lang==="en"?"en-GB":"pl-PL",{maximumFractionDigits:1});
+ $("wtBtn").textContent=t.wm?tx("Zakończ ważenie","Done weighing"):tx("Waga","Weight");$("wtBtn").classList.toggle("on",!!t.wm);
+ $("wsum").textContent=wAll?tx(`Waga: spakowane ${kg(wDone)} kg z ${kg(wAll)} kg`,`Weight: packed ${kg(wDone)} kg of ${kg(wAll)} kg`):(t.wm?tx("Wpisz wagę rzeczy w gramach: zapamiętam ją dla wszystkich wypraw.","Enter item weights in grams: they're remembered for all trips."):"");}
 const T=()=>route().t;
 let tt;const toast=m=>{const el=$("toast");el.textContent=m;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),2200)};
 addEventListener("hashchange",()=>{render();window.scrollTo(0,0)});
-$("trip").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v={act:(f.querySelector("input[name=act]:checked")||{}).value,from:f.from.value,to:f.to.value,countries:[...f.querySelectorAll("input[name=cty]:checked")].map(x=>x.value),place:f.place.value.trim()};
+$("trip").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v={act:(f.querySelector("input[name=act]:checked")||{}).value,from:f.from.value,to:f.to.value,countries:[...f.querySelectorAll("input[name=cty]:checked")].map(x=>x.value),place:f.place.value.trim(),alt:f.alt.value?Math.round(+f.alt.value):null,desc:+f.desc.value||2};
  if(!A[v.act]){$("tripErr").textContent=tx("Wybierz aktywność.","Choose an activity.");return}
  if(!v.countries.length){$("tripErr").textContent=tx("Zaznacz co najmniej jeden kraj.","Select at least one country.");return}
  if(!v.from||!v.to||!v.place){$("tripErr").textContent=tx("Uzupełnij daty i miejscowość.","Fill in the dates and place.");return}
  if(pd(v.to)<pd(v.from)){$("tripErr").textContent=tx("Koniec nie może być przed początkiem.","The end can't be before the start.");return}
  if(days(v)>60){$("tripErr").textContent=tx("Wyjazd dłuższy niż 60 dni? Sprawdź daty.","Longer than 60 days? Check the dates.");return}
- const r=route();let t=r.t;if(r.v==="new"){t={id:st.seq++,c:{},x:{},h:false};st.trips.push(t);draft=null}
+ const r=route();let t=r.t;if(r.v==="new"){t={id:st.seq++,c:{},x:draft&&draft.x?JSON.parse(JSON.stringify(draft.x)):{},h:false,prev:draft&&draft.notes||""};st.trips.push(t);draft=null}
  Object.assign(t,v);save();location.replace("#w-"+t.id)});
-let armWipe=0;const backup=()=>JSON.stringify({app:"checklista-gorska",ver:VER,lang:st.lang||"pl",tripit:!!st.tripit,email:st.email||"",trips:st.trips});
+let armWipe=0;const backup=()=>JSON.stringify({app:"checklista-gorska",ver:VER,lang:st.lang||"pl",tripit:!!st.tripit,email:st.email||"",wt:st.wt||{},trips:st.trips});
 $("trip").addEventListener("click",e=>{const id=e.target.id;
  if(id==="expDl"){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([backup()],{type:"application/json"}));a.download=`checklista-gorska-${today()}.json`;document.body.appendChild(a);a.click();a.remove();toast(tx("Pobieranie kopii","Downloading backup"))}catch(err){toast(tx("Pobieranie niedostępne: użyj „Kopiuj kopię”","Download unavailable: use Copy backup"))}}
  if(id==="expCp"){(navigator.clipboard?navigator.clipboard.writeText(backup()):Promise.reject()).then(()=>toast(tx("Kopia skopiowana do schowka","Backup copied")),()=>toast(tx("Nie udało się skopiować","Copy failed")))}
  if(id==="impBtn"){importData($("impTxt").value)}
  if(id==="wipe"){const b=e.target;if(!armWipe){armWipe=1;b.textContent=tx("Usunąć wszystko? Dotknij ponownie","Delete everything? Tap again");b.classList.add("warn");setTimeout(()=>{armWipe=0;b.textContent=tx("Usuń wszystkie dane","Delete all data");b.classList.remove("warn")},3500);return}
   armWipe=0;st.trips=[];st.email="";st.tripit=false;save();render();toast(tx("Wszystkie dane usunięte","All data deleted"))}});
-$("trip").addEventListener("change",e=>{if(e.target.id==="avReg"){const t=T();if(t){t.avReg=e.target.value;save();render()}return}if(e.target.name==="lang"){st.lang=e.target.value;save();render();return}if(e.target.id==="tiOn"){st.tripit=e.target.checked;save();render();return}if(e.target.id==="impFile"&&e.target.files[0]){e.target.files[0].text().then(importData);e.target.value=""}});
+$("trip").addEventListener("change",e=>{if(e.target.id==="notes"){const t=T();if(t){t.notes=e.target.value;save();toast(tx("Zapisano notatki","Notes saved"))}return}if(e.target.id==="avReg"){const t=T();if(t){t.avReg=e.target.value;save();render()}return}if(e.target.name==="lang"){st.lang=e.target.value;save();render();return}if(e.target.id==="tiOn"){st.tripit=e.target.checked;save();render();return}if(e.target.id==="impFile"&&e.target.files[0]){e.target.files[0].text().then(importData);e.target.value=""}});
 addEventListener("online",()=>{const r=route();if(r.v==="set")render();if(r.v==="trip")refreshLive(r.t)});addEventListener("offline",()=>{if(route().v==="trip")renderLiveOnly()});addEventListener("offline",()=>route().v==="set"&&render());
 let armDel=0;$("trip").addEventListener("click",e=>{const t=T();if(!t)return;
  if(e.target.id==="liveRef"){refreshLive(t,true);return}
+ if(e.target.id==="icsBtn"){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics(t)],{type:"text/calendar"}));a.download=`przypomnienie-${t.from}.ics`;document.body.appendChild(a);a.click();a.remove();toast(tx("Otwórz pobrany plik, żeby dodać do kalendarza","Open the downloaded file to add it to your calendar"))}catch(err){toast(tx("Nie udało się utworzyć pliku","Couldn't create the file"))}return}
  if(e.target.id==="editTrip"){location.hash="w-"+t.id+"-edycja";return}
  if(e.target.id==="copyList"){const txt=tripText(t);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(tx("Skopiowano listę","List copied")),()=>toast(tx("Nie udało się skopiować","Copy failed")));return}
- if(e.target.id==="copyTrip"){draft={act:t.act,from:today(),to:today(),countries:cs(t),place:t.place};location.hash="nowa";toast(tx("Ustaw nowe daty: odhaczenia zaczną się od zera","Set new dates: ticks start from zero"));return}
+ if(e.target.id==="copyTrip"){draft={act:t.act,from:today(),to:today(),countries:cs(t),place:t.place,alt:t.alt,desc:t.desc,x:t.x,notes:[t.prev,t.notes].filter(Boolean).join("\n")};location.hash="nowa";toast(tx("Ustaw nowe daty: odhaczenia zaczną się od zera","Set new dates: ticks start from zero"));return}
  if(e.target.id==="delTrip"){const b=e.target;if(!armDel){armDel=1;b.textContent=tx("Na pewno usunąć? Dotknij ponownie","Delete for sure? Tap again");b.classList.add("warn");setTimeout(()=>{armDel=0;b.textContent=tx("Usuń wyprawę","Delete trip");b.classList.remove("warn")},3500);return}
   armDel=0;st.trips=st.trips.filter(x=>x!==t);save();location.replace("#");toast(tx("Wyprawa usunięta","Trip deleted"))}});
 $("trip").addEventListener("change",e=>{if(e.target.id==="tiMail"){st.email=e.target.value.trim();save();render();toast(tx("Zapisano adres TripIt","TripIt address saved"));return}if(e.target.name==="from"){const to=e.target.form.to;if(!to.value||to.value<e.target.value)to.value=e.target.value}});
-$("list").addEventListener("change",e=>{const id=e.target.dataset.id,t=T();if(!id||!t)return;if(e.target.checked)t.c[id]=1;else delete t.c[id];save();render()});
+$("list").addEventListener("change",e=>{if(e.target.dataset.w!==undefined){st.wt=st.wt||{};const v=Math.round(+e.target.value);if(v>0)st.wt[e.target.dataset.w]=v;else delete st.wt[e.target.dataset.w];save();render();return}const id=e.target.dataset.id,t=T();if(!id||!t)return;if(e.target.checked)t.c[id]=1;else delete t.c[id];save();render()});
 $("list").addEventListener("click",e=>{const id=e.target.dataset&&e.target.dataset.del,t=T();if(!id||!t)return;e.preventDefault();const i=id.lastIndexOf(":own:"),ti=id.slice(0,i),oid=id.slice(i+5);t.x[ti]=(t.x[ti]||[]).filter(o=>String(o.id)!==oid);delete t.c[id];save();render();toast(tx("Usunięto pozycję","Item removed"))});
 $("list").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=f.t.value.trim(),t=T();if(!v||!t)return;const ti=f.dataset.s;(t.x[ti]=t.x[ti]||[]).push({id:Date.now(),t:v.replace(/[*|{}]/g,"")});save();render();const nf=[...document.querySelectorAll("form.add")].find(x=>x.dataset.s===ti);nf&&nf.t.focus()});
+$("wtBtn").addEventListener("click",()=>{const t=T();t.wm=!t.wm;save();render()});
 $("hideBtn").addEventListener("click",()=>{const t=T();t.h=!t.h;save();render()});
 let armed=0;$("resetBtn").addEventListener("click",e=>{const b=e.currentTarget;if(!armed){armed=1;b.textContent=tx("Na pewno? Dotknij ponownie","Sure? Tap again");b.classList.add("warn");setTimeout(()=>{armed=0;b.textContent=tx("Zacznij od nowa","Start over");b.classList.remove("warn")},3500);return}
  armed=0;T().c={};save();render();b.textContent=tx("Zacznij od nowa","Start over");b.classList.remove("warn");toast(tx("Odhaczenia wyczyszczone, własne pozycje zostały","Ticks cleared, your own items kept"))});
