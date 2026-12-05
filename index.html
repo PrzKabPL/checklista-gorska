@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16324a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Plecak">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Checklista górska</title>
+<style>
+/* VOICE: rzeczowo, spokojnie, jak karta przed wyjściem w schronisku
+   IDEA: kartka do odhaczania przypięta do plecaka, z linią grani u góry
+   PICTURE: lista jest obrazem; nad nią grań z postępem pakowania
+   COLOUR and TYPE: granat nieba, śnieg, sygnałowy pomarańcz ratowniczy; systemowy krój, bez sieci
+   LAYOUT: jedna kolumna na telefon, zakładki aktywności przyklejone u góry */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0d1620);--card:light-dark(#fff,#14212e);--ink:light-dark(#10202e,#e8eef3);--mut:light-dark(#5b6b78,#93a4b2);--line:light-dark(#dfe5ea,#22313f);--sky:#16324a;--acc:#e8590c;--ok:#2f7d4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+header{background:var(--sky);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) max(4vw,16px) 0;position:relative}
+header h1{margin:0;font-size:22px;line-height:1.1;font-weight:750}
+header p{margin:2px 0 0;color:#b9cadb;font-size:14px}
+.ridge{display:block;width:100%;height:56px;margin-top:6px}
+nav{position:sticky;top:0;z-index:5;background:var(--sky);display:flex;gap:6px;overflow-x:auto;padding:8px max(4vw,16px) 10px;scrollbar-width:none}
+nav button{flex:none;border:0;border-radius:999px;padding:10px 16px;min-height:44px;font:600 15px system-ui,sans-serif;background:#244a6b;color:#dce8f3;cursor:pointer}
+nav button[aria-selected=true]{background:#fff;color:var(--sky)}
+.prog{padding:14px max(4vw,16px) 4px;max-width:760px;margin:auto}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.prog .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.prog b{font-size:20px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button,.add button{min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px;font:500 14px system-ui,sans-serif;cursor:pointer}
+.tools button.on{border-color:var(--acc);color:var(--acc)}
+.tools button.warn{background:var(--acc);border-color:var(--acc);color:#fff}
+main{max-width:760px;margin:auto;padding:8px max(4vw,12px) 24px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;font-weight:700;font-size:17px;cursor:pointer;min-height:52px}
+summary::-webkit-details-marker{display:none}
+summary small{font-weight:600;color:var(--mut);font-size:14px;white-space:nowrap}
+summary small.done{color:var(--ok)}
+ul{list-style:none;margin:0;padding:0 0 6px}
+li{border-top:1px solid var(--line)}
+li label{display:flex;gap:12px;align-items:flex-start;padding:11px 16px;min-height:48px;cursor:pointer}
+li input{appearance:none;flex:none;width:24px;height:24px;margin:1px 0 0;border:2px solid var(--mut);border-radius:7px;display:grid;place-content:center;cursor:pointer}
+li input:checked{background:var(--ok);border-color:var(--ok)}
+li input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+li input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+li .t{flex:1}
+li .n{display:block;color:var(--mut);font-size:13.5px;line-height:1.35;margin-top:2px}
+li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
+.star{color:var(--acc);font-weight:700;margin-right:4px}
+.del{flex:none;border:0;background:none;color:var(--mut);font-size:20px;line-height:1;padding:2px 6px;cursor:pointer;min-height:32px}
+.hide li.c{display:none}
+.add{display:flex;gap:8px;padding:8px 16px 12px}
+.add input{flex:1;font:16px system-ui,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:40px}
+.sos{max-width:760px;margin:0 auto;padding:4px max(4vw,16px) calc(env(safe-area-inset-bottom) + 28px);color:var(--mut);font-size:14px}
+.sos strong{color:var(--ink)}
+.sos a{color:var(--acc);font-weight:700;white-space:nowrap}
+.legend{font-size:13.5px;color:var(--mut);margin:2px 0 0}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:var(--sky);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.bar i,.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Checklista górska</h1>
+  <p id="sub">Spakuj się spokojnie. Działa też bez zasięgu.</p>
+  <svg class="ridge" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 56 L0 40 L40 26 L70 34 L110 10 L140 24 L170 16 L210 38 L250 18 L285 4 L320 26 L350 20 L400 36 L400 56Z" fill="#244a6b"/>
+    <path d="M100 18 L110 10 L118 15 L112 19Z M276 10 L285 4 L294 9 L286 13Z" fill="#e8eef3"/>
+  </svg>
+</header>
+<nav id="tabs" role="tablist" aria-label="Aktywność"></nav>
+<section class="prog">
+  <div class="row"><div><b id="pct">0%</b> <span id="cnt" style="color:var(--mut)"></span></div>
+  <div class="tools"><button id="hideBtn" type="button">Ukryj spakowane</button><button id="resetBtn" type="button">Zacznij od nowa</button></div></div>
+  <div class="bar"><i id="barI" style="width:0"></i></div>
+  <p class="legend"><span class="star">★</span>łatwo zapomnieć</p>
+</section>
+<main id="list"></main>
+<footer class="sos">
+  <p><strong>Numery ratunkowe:</strong> GOPR/TOPR <a href="tel:985">985</a> lub <a href="tel:+48601100300">601 100 300</a>, alarmowy <a href="tel:112">112</a>. Słowacja (HZS): <a href="tel:18300">18 300</a>. Aplikacja Ratunek wysyła ratownikom Twoją pozycję.</p>
+  <p>Listy na podstawie projectsinmotion.pl/plecak-w-gory, rozszerzone o narty, skitury i enduro. Odhaczenia i własne pozycje zapisują się tylko na tym telefonie.</p>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+// Pozycja: "*" na początku = łatwo zapomnieć, "|" oddziela uwagę
+const PRZED_LATO=["Prognoza pogody, także burze|Latem burze najczęściej po południu: wyjdź wcześnie","Trasa i czas przejścia z zapasem|Wróć przed zmrokiem","Ktoś wie, dokąd idziesz i kiedy wracasz","*Telefon, powerbank i czołówka naładowane","Aplikacja Ratunek zainstalowana","Ubezpieczenie górskie|Za granicą (np. Słowacja) akcja ratunkowa bywa płatna"];
+const APTECZKA=["*Plastry zwykłe i na pęcherze","Bandaż elastyczny","Jałowe opatrunki i gaza","Chusta trójkątna","Środek do dezynfekcji","Leki przeciwbólowe i własne leki","Rękawiczki jednorazowe","*Folia NRC|Koc termiczny, waży kilkadziesiąt gramów"];
+const A={
+trekking:{name:"Trekking",sub:"Wędrówka w góry, sezon letni",s:[
+["Przed wyjściem",PRZED_LATO],
+["Bezpieczeństwo i nawigacja",["*Apteczka","*Czołówka|Także na krótką trasę","Telefon","Powerbank z kablem","Mapa papierowa lub offline","Gwizdek","Dokumenty, karta i trochę gotówki|Bilet do parku, parking, schronisko"]],
+["Apteczka",APTECZKA],
+["Sprzęt",["Plecak 20–30 l","Pokrowiec przeciwdeszczowy na plecak","*Kijki trekkingowe","*Okulary przeciwsłoneczne","Scyzoryk lub multitool","Siedzisko|Opcjonalnie","Worek na śmieci"]],
+["Ubranie",["Buty trekkingowe","Skarpety trekkingowe i zapasowa para","Koszulka termoaktywna|Bawełna długo schnie i chłodzi","*Ubrania na zmianę|Sucha koszulka na szczyt lub na powrót","Bluza lub polar","Kurtka przeciwdeszczowa","Długie spodnie lub odpinane nogawki","Czapka z daszkiem lub chusta","Lekka ocieplina, cienka czapka i rękawiczki|W wysokich górach na grani bywa zimno także w lipcu"]],
+["Jedzenie i picie",["*Woda, minimum 1,5–2 l|W upał więcej","Elektrolity|Przydatne w upał","Kanapki lub inny prowiant","Batony, orzechy, czekolada"]],
+["Słońce i higiena",["*Krem z filtrem SPF 50","Pomadka z filtrem","Środek na kleszcze i komary","Pęseta lub kleszczołapka","Chusteczki i żel antybakteryjny"]],
+["Zostaje w aucie",["Buty i ubranie na przebranie po zejściu","Woda i przekąska na powrót"]]]},
+narty:{name:"Narty",sub:"Wyjazd na narty zjazdowe",s:[
+["Przed wyjazdem",["Narty po serwisie|Krawędzie i smar","Nocleg i dojazd potwierdzone","Warunki śniegowe i otwarte wyciągi sprawdzone","Ubezpieczenie obejmujące narciarstwo i OC|Za granicą także koszty ratownictwa","Skipass kupiony lub aplikacja ośrodka","Auto: opony zimowe, łańcuchy, zimowy płyn do spryskiwaczy, skrobaczka"]],
+["Sprzęt",["*Narty i kijki","*Buty narciarskie|Najlepiej w torbie, w bagażu podręcznym","Kask","*Gogle|Z szybą na słabą widoczność","Pokrowiec na narty","Ochraniacz pleców|Opcjonalnie","Mały plecak lub nerka na stok"]],
+["Ubranie na stok",["Bielizna termoaktywna, 2 komplety","*Skarpety narciarskie, 2–3 pary","Polar lub warstwa ocieplająca","Kurtka narciarska","Spodnie narciarskie","*Rękawice i zapasowa para","Komin lub buff","Cienka czapka lub kominiarka pod kask"]],
+["Po nartach",["Ciepłe buty zimowe lub śniegowce","Wygodne ubranie i kapcie","Strój kąpielowy|Basen, sauna, termy"]],
+["Słońce i drobiazgi",["*Krem z filtrem SPF 50","Pomadka z filtrem","Okulary przeciwsłoneczne","Ogrzewacze chemiczne do rąk","Termos z herbatą","Batony na stok"]],
+["Dokumenty i elektronika",["Dowód lub paszport","EKUZ|Przy wyjeździe za granicę","Karta i trochę gotówki","*Ładowarki i powerbank","Aplikacja Ratunek zainstalowana"]],
+["Apteczka",APTECZKA]]},
+skitury:{name:"Skitury",sub:"Podejście na fokach i zjazd poza trasą",s:[
+["Przed wyjściem",["*Komunikat lawinowy przeczytany|Stopień zagrożenia i problemy lawinowe","Prognoza: wiatr, temperatura, widoczność","Trasa z wariantem odwrotu i godziną zawracania","Ktoś wie, dokąd idziesz i kiedy wracasz","*Telefon, powerbank, czołówka i detektor naładowane","Ubezpieczenie obejmujące skitury|Za granicą akcja ratunkowa bywa płatna"]],
+["Lawinowe ABC",["*Detektor lawinowy|Nowe baterie, noszony na ciele, w trybie nadawania","*Test detektorów w grupie przed wyjściem","*Łopata","*Sonda","Plecak lawinowy|Opcjonalnie"]],
+["Sprzęt",["Narty skiturowe z wiązaniami","*Foki|Sprawdź klej, osusz po wyjściu","Buty skiturowe","Kijki z zimowymi talerzykami","*Harszle","Kask","Gogle i okulary przeciwsłoneczne","Raki i czekan|Jeśli wymaga tego trasa","Plecak 25–35 l z mocowaniem nart","Mapa offline lub papierowa"]],
+["Naprawa",["Taśma i opaski zaciskowe","Multitool","Zapasowy pasek lub rzep","Wosk do fok|Gdy śnieg się klei"]],
+["Ubranie warstwowe",["Bielizna termoaktywna","Lekka warstwa na podejście|Softshell lub cienki polar","*Kurtka puchowa lub syntetyczna na postoje i zjazd","Kurtka i spodnie hardshell","*Cienkie rękawiczki na podejście i grube na zjazd","Cienka i ciepła czapka","Komin lub buff","Zapasowe skarpety"]],
+["Jedzenie i picie",["*Termos z ciepłym napojem","Woda w izolowanej butelce|Na mrozie zwykła zamarza","Prowiant i batony"]],
+["Apteczka i bezpieczeństwo",[...APTECZKA,"*Czołówka","Płachta biwakowa|Na wypadek nieplanowanego postoju","Powerbank w wewnętrznej kieszeni|Mróz szybko rozładowuje baterie"]],
+["Zostaje w aucie",["Suche ubranie i buty","Ciepły napój i przekąska"]]]},
+enduro:{name:"Enduro",sub:"Lekki wyjazd rowerowy enduro",s:[
+["Przed wyjazdem",["Rower po przeglądzie|Hamulce, klocki, łańcuch, śruby","Ciśnienie w oponach i zawieszeniu ustawione","Prognoza pogody i stan tras","Bilet do bike parku lub trasy zaplanowane","Mapa tras offline","Ubezpieczenie obejmujące rower górski"]],
+["Ochrona",["*Kask|Enduro lub full face","Gogle lub okulary","*Ochraniacze kolan","Ochraniacze łokci|Opcjonalnie","Rękawiczki z pełnymi palcami","Buty rowerowe"]],
+["Narzędzia i części",["*Zapasowa dętka lub zestaw do tubeless|Knoty, wentyl","Pompka","Pompka do amortyzatora","Multitool ze skuwaczem","*Spinka łańcucha","Zapasowy hak przerzutki","Zapasowe klocki hamulcowe","Opaski zaciskowe i taśma","Smar do łańcucha"]],
+["Ubranie",["Koszulka szybkoschnąca","Spodenki lub spodnie enduro","Lekka kurtka przeciwdeszczowa","*Ubranie na zmianę po jeździe"]],
+["Na trasę",["Plecak lub nerka z bukłakiem","*Woda i elektrolity","Batony i przekąski","Telefon i powerbank","*Apteczka|Plastry, opatrunki, folia NRC","Aplikacja Ratunek zainstalowana"]],
+["Transport i po jeździe",["Bagażnik rowerowy i klucz do niego","Pasy do mocowania","Szczotka i woda do mycia roweru","Klapki i ręcznik"]]]}
+};
+const ORDER=["narty","trekking","skitury","enduro"],KEY="checklista-gorska-v1";
+let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+st.act=A[st.act]?st.act:"narty";st.d=st.d||{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const D=()=>st.d[st.act]||(st.d[st.act]={c:{},x:{},h:false});
+const $=id=>document.getElementById(id);
+function item(id,raw,own,checked){const star=raw[0]==="*",[t,n]=(star?raw.slice(1):raw).split("|");
+ return `<li class="${checked?"c":""}"><label><input type="checkbox" data-id="${esc(id)}" ${checked?"checked":""}><span class="t"><span>${star?'<span class="star">★</span>':""}${esc(t)}</span>${n?`<span class="n">${esc(n)}</span>`:""}</span>${own?`<button class="del" type="button" data-del="${esc(id)}" aria-label="Usuń ${esc(t)}">×</button>`:""}</label></li>`}
+function render(){const a=A[st.act],d=D();
+ $("tabs").innerHTML=ORDER.map(k=>`<button role="tab" type="button" data-k="${k}" aria-selected="${k===st.act}">${A[k].name}</button>`).join("");
+ $("sub").textContent=a.sub+". Działa też bez zasięgu.";
+ let all=0,done=0;
+ $("list").innerHTML=a.s.map(([title,items],si)=>{const own=(d.x[si]||[]);
+  const rows=items.map((r,i)=>[`${si}:${r}`,r,false]).concat(own.map(o=>[`${si}:own:${o.id}`,o.t,true]));
+  const k=rows.filter(r=>d.c[r[0]]).length;all+=rows.length;done+=k;
+  return `<details open data-s="${si}"><summary>${esc(title)}<small class="${k===rows.length?"done":""}">${k}/${rows.length}</small></summary><ul>${rows.map(r=>item(r[0],r[1],r[2],!!d.c[r[0]])).join("")}</ul><form class="add" data-s="${si}"><input name="t" placeholder="Dodaj własną pozycję" aria-label="Dodaj własną pozycję do: ${esc(title)}" maxlength="120"><button type="submit">Dodaj</button></form></details>`}).join("");
+ $("list").classList.toggle("hide",!!d.h);$("hideBtn").classList.toggle("on",!!d.h);
+ $("hideBtn").textContent=d.h?"Pokaż spakowane":"Ukryj spakowane";
+ const p=all?Math.round(done*100/all):0;$("pct").textContent=p+"%";$("cnt").textContent=`spakowane ${done} z ${all}`;$("barI").style.width=p+"%";}
+let tt;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2200)};
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.act=b.dataset.k;save();render();window.scrollTo(0,0)});
+$("list").addEventListener("change",e=>{const id=e.target.dataset.id;if(!id)return;const d=D();if(e.target.checked)d.c[id]=1;else delete d.c[id];save();render()});
+$("list").addEventListener("click",e=>{const id=e.target.dataset&&e.target.dataset.del;if(!id)return;e.preventDefault();const d=D(),[si,,oid]=id.split(":");d.x[si]=(d.x[si]||[]).filter(o=>String(o.id)!==oid);delete d.c[id];save();render();toast("Usunięto pozycję")});
+$("list").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=f.t.value.trim();if(!v)return;const d=D(),si=f.dataset.s;(d.x[si]=d.x[si]||[]).push({id:Date.now(),t:v});save();render();const nf=document.querySelector(`form.add[data-s="${si}"] input`);nf&&nf.focus()});
+$("hideBtn").addEventListener("click",()=>{const d=D();d.h=!d.h;save();render()});
+let armed=0;$("resetBtn").addEventListener("click",e=>{const b=e.currentTarget;if(!armed){armed=1;b.textContent="Na pewno? Dotknij ponownie";b.classList.add("warn");setTimeout(()=>{armed=0;b.textContent="Zacznij od nowa";b.classList.remove("warn")},3500);return}
+ armed=0;D().c={};save();render();b.textContent="Zacznij od nowa";b.classList.remove("warn");toast("Odhaczenia wyczyszczone, własne pozycje zostały")});
+render();
+if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+}
+</script>
+</body>
+</html>
