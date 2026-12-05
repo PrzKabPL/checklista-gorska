@@ -107,8 +107,11 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 .avl{font-size:18px;font-weight:700;margin:4px 0}
 .warn{margin:6px 0 10px;padding-left:18px}.warn li{color:var(--acc);font-weight:600}
 .ok{color:var(--ok)!important;font-weight:600}
+.scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}.card,.tips{min-width:0;overflow-wrap:anywhere}
 .wx{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 8px}.wx th,.wx td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 .wx td.n{text-align:right;font-variant-numeric:tabular-nums}.wx tr.bad td{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.wx th,.wx td{overflow-wrap:normal;vertical-align:top}.wx td.wi{text-align:center;padding:0}.wib{font-size:22px;line-height:1;background:none;border:0;padding:4px 6px;min-height:36px;cursor:pointer}.wx small{font-weight:400;color:var(--mut)}
+@media(max-width:480px){.wx{font-size:13px}.wx th,.wx td{padding:5px 3px}}
 .upd{margin:0;align-self:center}.src{font-size:13px}button:disabled{opacity:.5}
 #avReg{font:16px system-ui,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
 .ban{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:10px;padding:10px 12px;font-size:14.5px}
@@ -330,6 +333,7 @@ const DL=[null,["niskie","low"],["umiarkowane","moderate"],["znaczne","considera
 const DCOL=[null,"#9bd34a","#f5d000","#f08a00","#e3261b","#7a0c0c"];
 const DV={low:1,moderate:2,considerable:3,high:4,very_high:5};
 const PROB={new_snow:["świeży śnieg","new snow"],wind_slab:["śnieg przewiany","wind slab"],persistent_weak_layers:["słabe warstwy w pokrywie","persistent weak layers"],wet_snow:["mokry śnieg","wet snow"],gliding_snow:["śnieg ślizgający się po podłożu","gliding snow"],cornices:["nawisy","cornices"],no_distinct_avalanche_problem:["brak wyraźnego problemu","no distinct problem"],favourable_situation:["sytuacja korzystna","favourable situation"]};
+const WICO=c=>c>=95?"⛈️":c>=85?"🌨️":c>=80?"🌦️":c>=71?"❄️":c>=61?"🌧️":c>=51?"💧":c>=45?"🌫️":c>=3?"☁️":c>=1?"⛅":"☀️";
 const WMO=c=>c>=95?tx("burza","thunderstorm"):c>=85?tx("przelotny śnieg","snow showers"):c>=80?tx("przelotny deszcz","rain showers"):c>=71?tx("śnieg","snow"):c>=61?tx("deszcz","rain"):c>=51?tx("mżawka","drizzle"):c>=45?tx("mgła","fog"):c>=3?tx("pochmurno","overcast"):c>=1?tx("częściowe zachmurzenie","partly cloudy"):tx("bezchmurnie","clear");
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const hm=s=>s?s.slice(11,16):"";
@@ -372,7 +376,7 @@ function wxWarn(d){const w=[];if(d.c>=95)w.push(tx("burza","thunderstorm"));if(d
  if(d.sn>=15)w.push(tx(`intensywne opady śniegu, ${Math.round(d.sn)} cm`,`heavy snowfall, ${Math.round(d.sn)} cm`));else if(d.p>=20)w.push(tx(`duże opady, ${Math.round(d.p)} mm`,`heavy precipitation, ${Math.round(d.p)} mm`));
  if(d.fl<=-20)w.push(tx(`silny mróz, odczuwalna ${Math.round(d.fl)}°C`,`severe cold, feels like ${Math.round(d.fl)}°C`));if(d.tx>=30)w.push(tx(`upał, ${Math.round(d.tx)}°C`,`heat, ${Math.round(d.tx)}°C`));return w}
 function avBlock(t){const L=t.live;let av=L&&L.av;if(!needAv(t))return"";
- const tatry=cs(t).includes("PL")?`<p class="m">${tx("Tatry polskie: komunikat TOPR na","Polish Tatras: TOPR bulletin at")} <a href="https://lawiny.topr.pl" target="_blank" rel="noopener">lawiny.topr.pl</a>.</p>`:"";
+ const tatry=cs(t).includes("PL")&&!(L&&L.pt&&L.pt.cc&&L.pt.cc!=="PL")?`<p class="m">${tx("Tatry polskie: komunikat TOPR na","Polish Tatras: TOPR bulletin at")} <a href="https://lawiny.topr.pl" target="_blank" rel="noopener">lawiny.topr.pl</a>.</p>`:"";
  if(!av||!av.length)return `<div class="tips"><h3>${tx("Zagrożenie lawinowe","Avalanche danger")}</h3><p class="m">${L&&L.at?tx("Brak komunikatu z tego obszaru w danych EAWS.","No bulletin for this area in EAWS data."):tx("Pobiorę po połączeniu z siecią.","Will load when online.")}</p>${tatry}</div>`;
  const cc=cs(t),pre=(L.pt&&ADM[L.pt.adm])||null;let pool=av.filter(a=>cc.some(k=>a.id.startsWith(k)));
  if(pre){const p2=pool.filter(a=>pre.some(x=>a.id.startsWith(x)));if(p2.length)pool=p2}if(!pool.length)pool=av;
@@ -396,15 +400,15 @@ function liveCard(t){const L=t.live||{},wx=L.wx,pt=L.pt;
  if(wx){if(!wx.days.length)body+=`<p class="m">${tx("Prognoza na Twój termin będzie dostępna od","The forecast for your dates will be available from")} ${fmt(wx.from)} ${tx("(16 dni przed wyjazdem).","(16 days before the trip).")}</p>`;
   else{const all=wx.days.flatMap(d=>wxWarn(d).map(w=>`${fmt(d.d)}: ${w}`));
    body+=`${all.length?`<ul class="warn">${all.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:`<p class="m ok">${tx("Brak groźnych zjawisk w prognozie na ten termin.","No hazardous weather in the forecast for these dates.")}</p>`}
-   <div class="scroll"><table class="wx"><thead><tr><th>${tx("Dzień","Day")}</th><th>${tx("Pogoda","Weather")}</th><th>°C</th><th>${tx("Porywy","Gusts")}</th><th>${tx("Opad","Precip.")}</th><th>${tx("Słońce","Sun")}</th></tr></thead><tbody>
-   ${wx.days.map(d=>`<tr class="${wxWarn(d).length?"bad":""}"><td>${fmt(d.d)}</td><td>${WMO(d.c)}</td><td class="n">${Math.round(d.tn)}…${Math.round(d.tx)}</td><td class="n">${Math.round(d.g)} km/h</td><td class="n">${d.sn>=0.5?Math.round(d.sn)+" cm":Math.round(d.p*10)/10+" mm"}</td><td class="n">${hm(d.sr)===hm(d.ss)?tx("noc polarna","polar night"):hm(d.sr)+"–"+hm(d.ss)}</td></tr>`).join("")}</tbody></table></div>
+   <div class="scroll"><table class="wx"><thead><tr><th>${tx("Dzień","Day")}</th><th>${tx("Pogoda","Weather")}</th><th>°C</th><th>${tx("Porywy","Gusts")}<br><small>km/h</small></th><th>${tx("Opad","Precip.")}</th><th>${tx("Słońce","Sun")}</th></tr></thead><tbody>
+   ${wx.days.map(d=>`<tr class="${wxWarn(d).length?"bad":""}"><td>${fmt(d.d)}</td><td class="wi"><button type="button" class="wib" data-wx="${esc(WMO(d.c))}" aria-label="${esc(WMO(d.c))}" title="${esc(WMO(d.c))}">${WICO(d.c)}</button></td><td class="n">${Math.round(d.tn)}…${Math.round(d.tx)}</td><td class="n">${Math.round(d.g)}</td><td class="n">${d.sn>=0.5?Math.round(d.sn)+" cm":Math.round(d.p*10)/10+" mm"}</td><td class="n">${hm(d.sr)===hm(d.ss)?tx("noc polarna","polar night"):hm(d.sr)+"–<br>"+hm(d.ss)}</td></tr>`).join("")}</tbody></table></div>
    <p class="m turn"><b>${tx("Zacznij schodzić najpóźniej","Start descending by")}:</b> ${wx.days.filter(d=>hm(d.sr)!==hm(d.ss)).map(d=>`${fmt(d.d)} ${turnAt(d.ss,t.desc||2)}`).join(", ")||tx("noc polarna: planuj z czołówką","polar night: plan with a headlamp")}. <span>${tx(`Zachód słońca minus ${String(t.desc||2).replace(".",",")} h zejścia (zmienisz w wyprawie).`,`Sunset minus ${t.desc||2} h descent (change it in the trip).`)}</span></p>`}}
  return `<div class="tips live"><h3>${tx("Pogoda i ostrzeżenia na Twój termin","Weather and warnings for your dates")}</h3>
  ${pt?`<p class="m">${tx("Punkt prognozy","Forecast point")}: ${esc(pt.name)}${pt.adm?", "+esc(pt.adm):""}${wx&&wx.elev!=null?` · ${t.alt?tx("na wysokości celu","at target altitude"):tx("wysokość","altitude")} ${Math.round(wx.elev)} m`:""}</p>`:""}${body}
  <div class="tools"><button type="button" id="liveRef" ${busy||!navigator.onLine?"disabled":""}>${tx("Odśwież","Refresh")}</button><span class="m upd">${st0}</span></div>
  <p class="m src">${tx("Prognoza","Forecast")}: Open-Meteo. ${tx("Oficjalne ostrzeżenia","Official warnings")}: <a href="https://meteoalarm.org" target="_blank" rel="noopener">meteoalarm.org</a></p></div>${avBlock(t)}`}
 function renderLiveOnly(){const el=document.getElementById("liveBox"),t=T();if(el&&t)el.innerHTML=liveCard(t)}
-const VER="1.12 (2026-12-05)";
+const VER="1.14 (2026-12-05)";
 function settings(){const n=st.trips.length,ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone,framed=window.top!==window;
  return `<div class="card set"><h2>${tx("Ustawienia","Settings")}</h2>
  <h3>${tx("Język","Language")}</h3><fieldset class="cty" style="margin:0"><label><input type="radio" name="lang" value="pl" ${st.lang!=="en"?"checked":""}><span>Polski</span></label><label><input type="radio" name="lang" value="en" ${st.lang==="en"?"checked":""}><span>English</span></label></fieldset>
@@ -481,6 +485,7 @@ $("trip").addEventListener("change",e=>{if(e.target.id==="notes"){const t=T();if
 addEventListener("online",()=>{const r=route();if(r.v==="set")render();if(r.v==="trip")refreshLive(r.t)});addEventListener("offline",()=>{if(route().v==="trip")renderLiveOnly()});addEventListener("offline",()=>route().v==="set"&&render());
 let armDel=0;$("trip").addEventListener("click",e=>{const t=T();if(!t)return;
  if(e.target.id==="liveRef"){refreshLive(t,true);return}
+ if(e.target.closest&&e.target.closest(".wib")){toast(e.target.closest(".wib").dataset.wx);return}
  if(e.target.id==="icsBtn"){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics(t)],{type:"text/calendar"}));a.download=`przypomnienie-${t.from}.ics`;document.body.appendChild(a);a.click();a.remove();toast(tx("Otwórz pobrany plik, żeby dodać do kalendarza","Open the downloaded file to add it to your calendar"))}catch(err){toast(tx("Nie udało się utworzyć pliku","Couldn't create the file"))}return}
  if(e.target.id==="editTrip"){location.hash="w-"+t.id+"-edycja";return}
  if(e.target.id==="copyList"){const txt=tripText(t);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(tx("Skopiowano listę","List copied")),()=>toast(tx("Nie udało się skopiować","Copy failed")));return}
