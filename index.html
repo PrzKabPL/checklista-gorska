@@ -25,7 +25,7 @@ header{background:var(--sky);color:#fff;padding:calc(env(safe-area-inset-top) + 
 header h1{margin:0;font-size:22px;line-height:1.1;font-weight:750}
 header p{margin:2px 0 0;color:#b9cadb;font-size:14px}
 .ridge{display:block;width:100%;height:56px;margin-top:6px}
-nav{position:sticky;top:0;z-index:5;background:var(--sky);display:flex;gap:6px;overflow-x:auto;padding:8px max(4vw,16px) 10px;scrollbar-width:none}
+nav{position:sticky;top:0;z-index:5;background:var(--sky);display:flex;gap:6px;overflow-x:auto;padding:calc(env(safe-area-inset-top) + 8px) max(4vw,16px) 10px;margin-top:calc(-1 * env(safe-area-inset-top));scrollbar-width:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 nav button{flex:none;border:0;border-radius:999px;padding:10px 16px;min-height:44px;font:600 15px system-ui,sans-serif;background:#244a6b;color:#dce8f3;cursor:pointer}
 nav button[aria-selected=true]{background:#fff;color:var(--sky)}
 .prog{padding:14px max(4vw,16px) 4px;max-width:760px;margin:auto}
@@ -78,7 +78,7 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 .tips h3{margin:0 0 6px;font-size:15px}
 .tips ul{padding:0 0 0 18px;list-style:disc}.tips li{border:0;padding:3px 0;font-size:14.5px}
 .tips a{color:var(--acc)}
-.back{color:#fff;text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+.back{color:var(--sky);background:#fff;border-radius:999px;text-decoration:none;font-weight:700;font-size:16px;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px 0 14px}.back:active{opacity:.8}
 .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .newbtn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:4px 0 6px}
 .hd{font-size:15px;color:var(--mut);margin:18px 4px 8px;font-weight:700}
@@ -408,7 +408,7 @@ function liveCard(t){const L=t.live||{},wx=L.wx,pt=L.pt;
  <div class="tools"><button type="button" id="liveRef" ${busy||!navigator.onLine?"disabled":""}>${tx("Odśwież","Refresh")}</button><span class="m upd">${st0}</span></div>
  <p class="m src">${tx("Prognoza","Forecast")}: Open-Meteo. ${tx("Oficjalne ostrzeżenia","Official warnings")}: <a href="https://meteoalarm.org" target="_blank" rel="noopener">meteoalarm.org</a></p></div>${avBlock(t)}`}
 function renderLiveOnly(){const el=document.getElementById("liveBox"),t=T();if(el&&t)el.innerHTML=liveCard(t)}
-const VER="1.15 (2026-12-05)";
+const VER="1.16 (2026-12-05)";
 function settings(){const n=st.trips.length,ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone,framed=window.top!==window;
  return `<div class="card set"><h2>${tx("Ustawienia","Settings")}</h2>
  <h3>${tx("Język","Language")}</h3><fieldset class="cty" style="margin:0"><label><input type="radio" name="lang" value="pl" ${st.lang!=="en"?"checked":""}><span>Polski</span></label><label><input type="radio" name="lang" value="en" ${st.lang==="en"?"checked":""}><span>English</span></label></fieldset>
@@ -441,7 +441,7 @@ function home(){const td=today(),up=st.trips.filter(t=>t.to>=td).sort((a,b)=>a.f
 function render(){const r=route(),t=r.t;
  document.documentElement.lang=st.lang==="en"?"en":"pl";document.title=tx("Checklista górska","Mountain checklist");$("ttl").textContent=document.title;
  $("legend").textContent=tx("łatwo zapomnieć","easy to forget");$("foot").textContent=tx("Listy na podstawie projectsinmotion.pl/plecak-w-gory, rozszerzone o narty, skitury i enduro. Odhaczenia i własne pozycje zapisują się tylko na tym telefonie.","Lists based on projectsinmotion.pl/plecak-w-gory, extended with skiing, ski touring and enduro. Ticks and your own items are saved only on this phone.");
- $("tabs").innerHTML=r.v==="home"?`<a class="back right" href="#ustawienia">${tx("Ustawienia","Settings")}</a>`:`<a class="back" href="#">← ${tx("Moje wyprawy","My trips")}</a>`;
+ $("tabs").innerHTML=r.v==="home"?`<a class="back right" href="#ustawienia">${tx("Ustawienia","Settings")}</a>`:`<a class="back" href="#"><span aria-hidden="true" style="font-size:20px;line-height:1">‹</span>${tx("Moje wyprawy","My trips")}</a>`;
  $("sub").textContent=(t&&r.v==="trip"?tu(A[t.act].sub):tx("Twoje wyprawy w góry","Your mountain trips"))+tx(". Działa też bez zasięgu.",". Works without signal too.");
  if(!armed)$("resetBtn").textContent=tx("Zacznij od nowa","Start over");
  const L=t?cs(t):["PL"];
