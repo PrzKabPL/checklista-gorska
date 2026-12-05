@@ -62,6 +62,24 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 .sos strong{color:var(--ink)}
 .sos a{color:var(--acc);font-weight:700;white-space:nowrap}
 .legend{font-size:13.5px;color:var(--mut);margin:2px 0 0}
+.trip{max-width:760px;margin:auto;padding:12px max(4vw,12px) 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{margin:0 0 4px;font-size:19px}
+.card p.m{margin:0 0 12px;color:var(--mut);font-size:14.5px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.grid input,.grid select{font:16px system-ui,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.err{color:var(--acc);font-size:14px;min-height:1.2em;margin:8px 0 0}
+.go{margin-top:10px;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:700 16px system-ui,sans-serif;cursor:pointer}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sum b{display:block;font-size:17px}.sum span{color:var(--mut);font-size:14px}
+.sum button{flex:none;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 12px;font:500 14px system-ui,sans-serif;cursor:pointer}
+.tips{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--line)}
+.tips h3{margin:0 0 6px;font-size:15px}
+.tips ul{padding:0 0 0 18px;list-style:disc}.tips li{border:0;padding:3px 0;font-size:14.5px}
+.tips a{color:var(--acc)}
+.gone{display:none}
+@media(max-width:420px){.grid{grid-template-columns:minmax(0,1fr)}}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:var(--sky);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.bar i,.toast{transition:none}}
@@ -77,7 +95,8 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
   </svg>
 </header>
 <nav id="tabs" role="tablist" aria-label="Aktywność"></nav>
-<section class="prog">
+<section class="trip" id="trip"></section>
+<section class="prog" id="prog">
   <div class="row"><div><b id="pct">0%</b> <span id="cnt" style="color:var(--mut)"></span></div>
   <div class="tools"><button id="hideBtn" type="button">Ukryj spakowane</button><button id="resetBtn" type="button">Zacznij od nowa</button></div></div>
   <div class="bar"><i id="barI" style="width:0"></i></div>
@@ -85,7 +104,7 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 </section>
 <main id="list"></main>
 <footer class="sos">
-  <p><strong>Numery ratunkowe:</strong> GOPR/TOPR <a href="tel:985">985</a> lub <a href="tel:+48601100300">601 100 300</a>, alarmowy <a href="tel:112">112</a>. Słowacja (HZS): <a href="tel:18300">18 300</a>. Aplikacja Ratunek wysyła ratownikom Twoją pozycję.</p>
+  <p id="sosTxt"></p>
   <p>Listy na podstawie projectsinmotion.pl/plecak-w-gory, rozszerzone o narty, skitury i enduro. Odhaczenia i własne pozycje zapisują się tylko na tym telefonie.</p>
 </footer>
 <div class="toast" id="toast" role="status"></div>
@@ -95,65 +114,127 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 const PRZED_LATO=["Prognoza pogody, także burze|Latem burze najczęściej po południu: wyjdź wcześnie","Trasa i czas przejścia z zapasem|Wróć przed zmrokiem","Ktoś wie, dokąd idziesz i kiedy wracasz","*Telefon, powerbank i czołówka naładowane","Aplikacja Ratunek zainstalowana","Ubezpieczenie górskie|Za granicą (np. Słowacja) akcja ratunkowa bywa płatna"];
 const APTECZKA=["*Plastry zwykłe i na pęcherze","Bandaż elastyczny","Jałowe opatrunki i gaza","Chusta trójkątna","Środek do dezynfekcji","Leki przeciwbólowe i własne leki","Rękawiczki jednorazowe","*Folia NRC|Koc termiczny, waży kilkadziesiąt gramów"];
 const A={
-trekking:{name:"Trekking",sub:"Wędrówka w góry, sezon letni",s:[
+trekking:{name:"Trekking",sub:"Wędrówka w góry",s:[
 ["Przed wyjściem",PRZED_LATO],
 ["Bezpieczeństwo i nawigacja",["*Apteczka","*Czołówka|Także na krótką trasę","Telefon","Powerbank z kablem","Mapa papierowa lub offline","Gwizdek","Dokumenty, karta i trochę gotówki|Bilet do parku, parking, schronisko"]],
 ["Apteczka",APTECZKA],
 ["Sprzęt",["Plecak 20–30 l","Pokrowiec przeciwdeszczowy na plecak","*Kijki trekkingowe","*Okulary przeciwsłoneczne","Scyzoryk lub multitool","Siedzisko|Opcjonalnie","Worek na śmieci"]],
-["Ubranie",["Buty trekkingowe","Skarpety trekkingowe i zapasowa para","Koszulka termoaktywna|Bawełna długo schnie i chłodzi","*Ubrania na zmianę|Sucha koszulka na szczyt lub na powrót","Bluza lub polar","Kurtka przeciwdeszczowa","Długie spodnie lub odpinane nogawki","Czapka z daszkiem lub chusta","Lekka ocieplina, cienka czapka i rękawiczki|W wysokich górach na grani bywa zimno także w lipcu"]],
-["Jedzenie i picie",["*Woda, minimum 1,5–2 l|W upał więcej","Elektrolity|Przydatne w upał","Kanapki lub inny prowiant","Batony, orzechy, czekolada"]],
+["Ubranie",["Buty trekkingowe","Skarpety trekkingowe: {n1:para,pary,par}|Jedna para na dzień i zapasowa","Koszulka termoaktywna|Bawełna długo schnie i chłodzi","*Ubrania na zmianę|Sucha koszulka na szczyt lub na powrót","Bluza lub polar","Kurtka przeciwdeszczowa","Długie spodnie lub odpinane nogawki","Czapka z daszkiem lub chusta","Lekka ocieplina, cienka czapka i rękawiczki|W wysokich górach na grani bywa zimno także w lipcu"]],
+["Jedzenie i picie",["*Woda, minimum 1,5–2 l|W upał więcej","Elektrolity|Przydatne w upał","Prowiant na {n:dzień,dni,dni}","Batony, orzechy, czekolada"]],
 ["Słońce i higiena",["*Krem z filtrem SPF 50","Pomadka z filtrem","Środek na kleszcze i komary","Pęseta lub kleszczołapka","Chusteczki i żel antybakteryjny"]],
 ["Zostaje w aucie",["Buty i ubranie na przebranie po zejściu","Woda i przekąska na powrót"]]]},
 narty:{name:"Narty",sub:"Wyjazd na narty zjazdowe",s:[
 ["Przed wyjazdem",["Narty po serwisie|Krawędzie i smar","Nocleg i dojazd potwierdzone","Warunki śniegowe i otwarte wyciągi sprawdzone","Ubezpieczenie obejmujące narciarstwo i OC|Za granicą także koszty ratownictwa","Skipass kupiony lub aplikacja ośrodka","Auto: opony zimowe, łańcuchy, zimowy płyn do spryskiwaczy, skrobaczka"]],
 ["Sprzęt",["*Narty i kijki","*Buty narciarskie|Najlepiej w torbie, w bagażu podręcznym","Kask","*Gogle|Z szybą na słabą widoczność","Pokrowiec na narty","Ochraniacz pleców|Opcjonalnie","Mały plecak lub nerka na stok"]],
-["Ubranie na stok",["Bielizna termoaktywna, 2 komplety","*Skarpety narciarskie, 2–3 pary","Polar lub warstwa ocieplająca","Kurtka narciarska","Spodnie narciarskie","*Rękawice i zapasowa para","Komin lub buff","Cienka czapka lub kominiarka pod kask"]],
+["Ubranie na stok",["Bielizna termoaktywna: {h:komplet,komplety,kompletów}","*Skarpety narciarskie: {n:para,pary,par}|Świeża para na każdy dzień","Polar lub warstwa ocieplająca","Kurtka narciarska","Spodnie narciarskie","*Rękawice i zapasowa para","Komin lub buff","Cienka czapka lub kominiarka pod kask"]],
 ["Po nartach",["Ciepłe buty zimowe lub śniegowce","Wygodne ubranie i kapcie","Strój kąpielowy|Basen, sauna, termy"]],
-["Słońce i drobiazgi",["*Krem z filtrem SPF 50","Pomadka z filtrem","Okulary przeciwsłoneczne","Ogrzewacze chemiczne do rąk","Termos z herbatą","Batony na stok"]],
-["Dokumenty i elektronika",["Dowód lub paszport","EKUZ|Przy wyjeździe za granicę","Karta i trochę gotówki","*Ładowarki i powerbank","Aplikacja Ratunek zainstalowana"]],
+["Słońce i drobiazgi",["*Krem z filtrem SPF 50","Pomadka z filtrem","Okulary przeciwsłoneczne","Ogrzewacze chemiczne do rąk","Termos z herbatą","Batony na stok: {n:dzień,dni,dni}"]],
+["Dokumenty i elektronika",["Karta i trochę gotówki","*Ładowarki i powerbank","Aplikacja Ratunek zainstalowana"]],
 ["Apteczka",APTECZKA]]},
 skitury:{name:"Skitury",sub:"Podejście na fokach i zjazd poza trasą",s:[
 ["Przed wyjściem",["*Komunikat lawinowy przeczytany|Stopień zagrożenia i problemy lawinowe","Prognoza: wiatr, temperatura, widoczność","Trasa z wariantem odwrotu i godziną zawracania","Ktoś wie, dokąd idziesz i kiedy wracasz","*Telefon, powerbank, czołówka i detektor naładowane","Ubezpieczenie obejmujące skitury|Za granicą akcja ratunkowa bywa płatna"]],
 ["Lawinowe ABC",["*Detektor lawinowy|Nowe baterie, noszony na ciele, w trybie nadawania","*Test detektorów w grupie przed wyjściem","*Łopata","*Sonda","Plecak lawinowy|Opcjonalnie"]],
 ["Sprzęt",["Narty skiturowe z wiązaniami","*Foki|Sprawdź klej, osusz po wyjściu","Buty skiturowe","Kijki z zimowymi talerzykami","*Harszle","Kask","Gogle i okulary przeciwsłoneczne","Raki i czekan|Jeśli wymaga tego trasa","Plecak 25–35 l z mocowaniem nart","Mapa offline lub papierowa"]],
 ["Naprawa",["Taśma i opaski zaciskowe","Multitool","Zapasowy pasek lub rzep","Wosk do fok|Gdy śnieg się klei"]],
-["Ubranie warstwowe",["Bielizna termoaktywna","Lekka warstwa na podejście|Softshell lub cienki polar","*Kurtka puchowa lub syntetyczna na postoje i zjazd","Kurtka i spodnie hardshell","*Cienkie rękawiczki na podejście i grube na zjazd","Cienka i ciepła czapka","Komin lub buff","Zapasowe skarpety"]],
-["Jedzenie i picie",["*Termos z ciepłym napojem","Woda w izolowanej butelce|Na mrozie zwykła zamarza","Prowiant i batony"]],
+["Ubranie warstwowe",["Bielizna termoaktywna","Lekka warstwa na podejście|Softshell lub cienki polar","*Kurtka puchowa lub syntetyczna na postoje i zjazd","Kurtka i spodnie hardshell","*Cienkie rękawiczki na podejście i grube na zjazd","Cienka i ciepła czapka","Komin lub buff","Zapasowe skarpety: {n1:para,pary,par}"]],
+["Jedzenie i picie",["*Termos z ciepłym napojem","Woda w izolowanej butelce|Na mrozie zwykła zamarza","Prowiant i batony na {n:dzień,dni,dni}"]],
 ["Apteczka i bezpieczeństwo",[...APTECZKA,"*Czołówka","Płachta biwakowa|Na wypadek nieplanowanego postoju","Powerbank w wewnętrznej kieszeni|Mróz szybko rozładowuje baterie"]],
 ["Zostaje w aucie",["Suche ubranie i buty","Ciepły napój i przekąska"]]]},
 enduro:{name:"Enduro",sub:"Lekki wyjazd rowerowy enduro",s:[
 ["Przed wyjazdem",["Rower po przeglądzie|Hamulce, klocki, łańcuch, śruby","Ciśnienie w oponach i zawieszeniu ustawione","Prognoza pogody i stan tras","Bilet do bike parku lub trasy zaplanowane","Mapa tras offline","Ubezpieczenie obejmujące rower górski"]],
 ["Ochrona",["*Kask|Enduro lub full face","Gogle lub okulary","*Ochraniacze kolan","Ochraniacze łokci|Opcjonalnie","Rękawiczki z pełnymi palcami","Buty rowerowe"]],
-["Narzędzia i części",["*Zapasowa dętka lub zestaw do tubeless|Knoty, wentyl","Pompka","Pompka do amortyzatora","Multitool ze skuwaczem","*Spinka łańcucha","Zapasowy hak przerzutki","Zapasowe klocki hamulcowe","Opaski zaciskowe i taśma","Smar do łańcucha"]],
-["Ubranie",["Koszulka szybkoschnąca","Spodenki lub spodnie enduro","Lekka kurtka przeciwdeszczowa","*Ubranie na zmianę po jeździe"]],
-["Na trasę",["Plecak lub nerka z bukłakiem","*Woda i elektrolity","Batony i przekąski","Telefon i powerbank","*Apteczka|Plastry, opatrunki, folia NRC","Aplikacja Ratunek zainstalowana"]],
+["Narzędzia i części",["*Zapasowe dętki: {t:sztuka,sztuki,sztuk}|Albo zestaw do tubeless: knoty, wentyl","Pompka","Pompka do amortyzatora","Multitool ze skuwaczem","*Spinka łańcucha","Zapasowy hak przerzutki","Zapasowe klocki hamulcowe","Opaski zaciskowe i taśma","Smar do łańcucha"]],
+["Ubranie",["Koszulki szybkoschnące: {n:sztuka,sztuki,sztuk}","Spodenki lub spodnie enduro","Lekka kurtka przeciwdeszczowa","*Ubranie na zmianę po jeździe"]],
+["Na trasę",["Plecak lub nerka z bukłakiem","*Woda i elektrolity","Batony i przekąski na {n:dzień,dni,dni}","Telefon i powerbank","*Apteczka|Plastry, opatrunki, folia NRC","Aplikacja Ratunek zainstalowana"]],
 ["Transport i po jeździe",["Bagażnik rowerowy i klucz do niego","Pasy do mocowania","Szczotka i woda do mycia roweru","Klapki i ręcznik"]]]}
 };
-const ORDER=["narty","trekking","skitury","enduro"],KEY="checklista-gorska-v1";
+// Kraje: numery ratunkowe, porady, linki
+const K={
+PL:{n:"Polska",sos:[["GOPR/TOPR","985"],["GOPR/TOPR","601 100 300"],["Alarmowy","112"]],lav:["lawiny.topr.pl (Tatry)","https://lawiny.topr.pl"],tips:["W schroniskach nie zawsze zapłacisz kartą: weź gotówkę.","Bilety do parków narodowych (np. TPN) kupisz online, także zanim stracisz zasięg."]},
+SK:{n:"Słowacja",eu:1,cur:"EUR",sos:[["HZS (ratownictwo górskie)","18 300"],["Alarmowy","112"]],lav:["laviny.sk","https://www.laviny.sk"],car:"Elektroniczna winieta (eznamka.sk) na autostrady i drogi ekspresowe.",tips:["Akcja ratunkowa HZS jest płatna: ubezpieczenie musi obejmować ratownictwo górskie i śmigłowiec."]},
+CZ:{n:"Czechy",eu:1,cur:"CZK",sos:[["Horská služba","1210"],["Alarmowy","112"]],car:"Elektroniczna winieta (edalnice.cz) na autostrady.",tips:["Akcja ratunkowa może być płatna: sprawdź, czy ubezpieczenie obejmuje ratownictwo."]},
+AT:{n:"Austria",eu:1,cur:"EUR",sos:[["Bergrettung","140"],["Alarmowy","112"]],car:"Winieta (cyfrowa lub naklejka) na autostrady.",tips:["Akcja ratunkowa i śmigłowiec są płatne: ubezpieczenie z ratownictwem górskim to podstawa."]},
+IT:{n:"Włochy",eu:1,cur:"EUR",sos:[["Alarmowy","112"],["Pogotowie","118"]],car:"Autostrady płatne na bramkach, przygotuj kartę.",tips:["Na stokach obowiązkowe jest ubezpieczenie OC narciarza: kupisz je ze skipassem albo w polisie.","Kask jest obowiązkowy dla osób poniżej 18 lat."]},
+CH:{n:"Szwajcaria",cur:"CHF",sos:[["Rega (śmigłowiec)","1414"],["Alarmowy","112"]],car:"Roczna winieta na autostrady.",tips:["Szwajcaria nie jest w roamingu UE: dane w telefonie mogą być drogie, pobierz mapy offline.","EKUZ działa także w Szwajcarii."]},
+FR:{n:"Francja",eu:1,cur:"EUR",sos:[["Alarmowy","112"]],car:"Autostrady płatne na bramkach, przygotuj kartę.",tips:["Przy kupnie skipassu można dokupić ubezpieczenie stokowe (np. Carré Neige)."]},
+DE:{n:"Niemcy",eu:1,cur:"EUR",sos:[["Alarmowy","112"]],tips:[]},
+XX:{n:"Inny kraj",eu:0,sos:[["Alarmowy (Europa)","112"]],tips:["Sprawdź lokalny numer ratownictwa górskiego i zapisz go w telefonie."]}};
+const WINTER=[11,12,1,2,3,4];
+const ORDER=["narty","trekking","skitury","enduro"],KEY="checklista-gorska-v2";
 let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 st.act=A[st.act]?st.act:"narty";st.d=st.d||{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const D=()=>st.d[st.act]||(st.d[st.act]={c:{},x:{},h:false});
+const D=()=>st.d[st.act]||(st.d[st.act]={c:{},x:{},h:false,trip:null,edit:true});
 const $=id=>document.getElementById(id);
-function item(id,raw,own,checked){const star=raw[0]==="*",[t,n]=(star?raw.slice(1):raw).split("|");
- return `<li class="${checked?"c":""}"><label><input type="checkbox" data-id="${esc(id)}" ${checked?"checked":""}><span class="t"><span>${star?'<span class="star">★</span>':""}${esc(t)}</span>${n?`<span class="n">${esc(n)}</span>`:""}</span>${own?`<button class="del" type="button" data-del="${esc(id)}" aria-label="Usuń ${esc(t)}">×</button>`:""}</label></li>`}
-function render(){const a=A[st.act],d=D();
+const pd=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const days=t=>Math.round((pd(t.to)-pd(t.from))/864e5)+1;
+const plf=(v,f)=>{const[a,b,c]=f.split(",");return v===1?a:(v%10>=2&&v%10<=4&&!(v%100>=12&&v%100<=14))?b:c};
+const fill=(s,n)=>s.replace(/\{(\w+)(?::([^}]+))?\}/g,(_,k,f)=>{const v={n:n,n1:n+1,h:Math.max(1,Math.ceil(n/2)),t:n>=3?2:1}[k];return f?`${v} ${plf(v,f)}`:v});
+const fmt=s=>pd(s).toLocaleDateString("pl-PL",{day:"numeric",month:"short"});
+function today(){const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`}
+// Sekcje zależne od wyjazdu
+function extra(t){const n=days(t),c=K[t.country],m=pd(t.from).getMonth()+1,win=WINTER.includes(m),out=[];
+ const trip=[];
+ if(c.eu!==undefined&&t.country!=="PL"){trip.push("*Dowód lub paszport","EKUZ|Europejska karta ubezpieczenia zdrowotnego","*Ubezpieczenie z ratownictwem górskim i śmigłowcem");if(c.cur)trip.push(`Waluta: ${c.cur}|Także trochę gotówki`)}
+ if(c.car)trip.push(`Jadąc autem: ${c.car}`);
+ trip.push(`Numer ratunkowy zapisany w telefonie: ${c.sos[0][1]}`);
+ out.push([`Dla wyjazdu: ${c.n}`,trip]);
+ if(n>=2){const s=["Nocleg potwierdzony","Kosmetyczka i ręcznik szybkoschnący","Ubranie na wieczór i do spania","*Ładowarki do wszystkiego",`Własne leki na ${fill("{n:dzień,dni,dni}",n)}`];
+  if(st.act==="trekking")s.push("Rezerwacja miejsc w schroniskach","Wkładka lub prześcieradło do śpiwora","Klapki do schroniska");
+  out.push([`Wyjazd kilkudniowy (${n} dni)`,s])}
+ if(st.act==="trekking"&&win)out.push(["Zimą na szlaku",["*Raczki lub raki","Stuptuty","Czekan|W wysokich partiach gór","*Komunikat lawinowy przeczytany","Ciepła kurtka puchowa","Termos z gorącym napojem","*Zapasowe baterie do czołówki|Dzień jest krótki"]]);
+ return out}
+function tips(t){const n=days(t),c=K[t.country],m=pd(t.from).getMonth()+1,win=WINTER.includes(m),out=[...c.tips];
+ const left=Math.round((pd(t.from)-pd(today()))/864e5);
+ if(left>=0&&left<=3)out.unshift("Wyjazd tuż-tuż: sprawdź prognozę i warunki, póki masz zasięg.");
+ if(win&&[12,1].includes(m))out.push("Zimą dzień jest krótki, w grudniu zmrok zapada ok. 16:00: planuj powrót wcześniej.");
+ if(t.country==="SK"&&st.act==="trekking"&&(m>=11||m<6||(m===6&&pd(t.from).getDate()<=15)))out.push("W słowackich Tatrach (TANAP) większość szlaków powyżej schronisk jest zamknięta od 1 listopada do 15 czerwca.");
+ if(st.act==="trekking"&&!win&&m>=6&&m<=8)out.push("Latem burze przychodzą zwykle po południu: wychodź wcześnie.");
+ if(st.act==="enduro"&&win)out.push("Zimą większość bike parków jest zamknięta: sprawdź, czy trasy działają.");
+ if((st.act==="skitury"||st.act==="narty")&&!win)out.push("Poza sezonem zimowym sprawdź, czy ośrodek lub lodowiec są otwarte.");
+ if(n>=5)out.push(`Dłuższy wyjazd (${n} dni): sprawdź, gdzie na miejscu wypierzesz ubrania.`);
+ return out}
+function item(id,raw,own,checked,n){const star=raw[0]==="*",[t,nt]=fill(star?raw.slice(1):raw,n).split("|");
+ return `<li class="${checked?"c":""}"><label><input type="checkbox" data-id="${esc(id)}" ${checked?"checked":""}><span class="t"><span>${star?'<span class="star">★</span>':""}${esc(t)}</span>${nt?`<span class="n">${esc(nt)}</span>`:""}</span>${own?`<button class="del" type="button" data-del="${esc(id)}" aria-label="Usuń ${esc(t)}">×</button>`:""}</label></li>`}
+function tripForm(d){const t=d.trip||{from:today(),to:today(),country:"PL",place:""};
+ return `<form class="card" id="tripForm"><h2>Twój wyjazd: ${esc(A[st.act].name.toLowerCase())}</h2><p class="m">Podaj daty i miejsce. Dopasuję ilości rzeczy do liczby dni i dodam porady dla kraju i pory roku.</p>
+ <div class="grid"><label>Początek<input type="date" name="from" value="${esc(t.from)}" required></label><label>Koniec<input type="date" name="to" value="${esc(t.to)}" required></label>
+ <label>Kraj<select name="country">${Object.entries(K).map(([k,v])=>`<option value="${k}" ${k===t.country?"selected":""}>${v.n}</option>`).join("")}</select></label>
+ <label>Miejscowość<input name="place" value="${esc(t.place)}" placeholder="np. Zakopane" maxlength="60" required></label></div>
+ <p class="err" id="tripErr"></p><button class="go" type="submit">${d.trip?"Zapisz zmiany":"Pokaż moją listę"}</button></form>`}
+function tripCard(t){const n=days(t),c=K[t.country],tp=tips(t),lav=(st.act==="skitury"||(st.act==="trekking"&&WINTER.includes(pd(t.from).getMonth()+1)))?(c.lav||["avalanches.org (Europa)","https://www.avalanches.org"]):null;
+ return `<div class="card"><div class="sum"><div><b>${esc(t.place)}, ${esc(c.n)}</b><span>${fmt(t.from)}${t.from!==t.to?" – "+fmt(t.to):""} · ${fill("{n:dzień,dni,dni}",n)}</span></div><button type="button" id="editTrip">Zmień</button></div>
+ ${tp.length||lav?`<div class="tips"><h3>Ważne na ten wyjazd</h3><ul>${tp.map(x=>`<li>${esc(x)}</li>`).join("")}${lav?`<li>Komunikat lawinowy: <a href="${lav[1]}" target="_blank" rel="noopener">${esc(lav[0])}</a></li>`:""}</ul></div>`:""}</div>`}
+function render(){const a=A[st.act],d=D(),t=d.trip;
  $("tabs").innerHTML=ORDER.map(k=>`<button role="tab" type="button" data-k="${k}" aria-selected="${k===st.act}">${A[k].name}</button>`).join("");
  $("sub").textContent=a.sub+". Działa też bez zasięgu.";
- let all=0,done=0;
- $("list").innerHTML=a.s.map(([title,items],si)=>{const own=(d.x[si]||[]);
-  const rows=items.map((r,i)=>[`${si}:${r}`,r,false]).concat(own.map(o=>[`${si}:own:${o.id}`,o.t,true]));
+ const c=K[t?t.country:"PL"];
+ $("sosTxt").innerHTML=`<strong>Numery ratunkowe (${esc(c.n)}):</strong> `+c.sos.map(([l,num])=>`${esc(l)} <a href="tel:${num.replace(/\s/g,"")}">${esc(num)}</a>`).join(", ")+". Aplikacja Ratunek działa w Polsce i wysyła ratownikom Twoją pozycję.";
+ const editing=!t||d.edit;
+ $("trip").innerHTML=editing?tripForm(d):tripCard(t);
+ $("prog").classList.toggle("gone",editing);$("list").classList.toggle("gone",editing);
+ if(editing){$("list").innerHTML="";return}
+ const n=days(t);let all=0,done=0;
+ $("list").innerHTML=extra(t).concat(a.s).map(([title,items])=>{const own=(d.x[title]||[]);
+  const rows=items.map(r=>[`${title}:${r}`,r,false]).concat(own.map(o=>[`${title}:own:${o.id}`,o.t,true]));
   const k=rows.filter(r=>d.c[r[0]]).length;all+=rows.length;done+=k;
-  return `<details open data-s="${si}"><summary>${esc(title)}<small class="${k===rows.length?"done":""}">${k}/${rows.length}</small></summary><ul>${rows.map(r=>item(r[0],r[1],r[2],!!d.c[r[0]])).join("")}</ul><form class="add" data-s="${si}"><input name="t" placeholder="Dodaj własną pozycję" aria-label="Dodaj własną pozycję do: ${esc(title)}" maxlength="120"><button type="submit">Dodaj</button></form></details>`}).join("");
+  return `<details open><summary>${esc(title)}<small class="${k===rows.length?"done":""}">${k}/${rows.length}</small></summary><ul>${rows.map(r=>item(r[0],r[1],r[2],!!d.c[r[0]],n)).join("")}</ul><form class="add" data-s="${esc(title)}"><input name="t" placeholder="Dodaj własną pozycję" aria-label="Dodaj własną pozycję do: ${esc(title)}" maxlength="120"><button type="submit">Dodaj</button></form></details>`}).join("");
  $("list").classList.toggle("hide",!!d.h);$("hideBtn").classList.toggle("on",!!d.h);
  $("hideBtn").textContent=d.h?"Pokaż spakowane":"Ukryj spakowane";
  const p=all?Math.round(done*100/all):0;$("pct").textContent=p+"%";$("cnt").textContent=`spakowane ${done} z ${all}`;$("barI").style.width=p+"%";}
-let tt;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2200)};
+let tt;const toast=m=>{const el=$("toast");el.textContent=m;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),2200)};
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.act=b.dataset.k;save();render();window.scrollTo(0,0)});
+$("trip").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v={from:f.from.value,to:f.to.value,country:f.country.value,place:f.place.value.trim()};
+ if(!v.from||!v.to||!v.place){$("tripErr").textContent="Uzupełnij daty i miejscowość.";return}
+ if(pd(v.to)<pd(v.from)){$("tripErr").textContent="Koniec nie może być przed początkiem.";return}
+ if(days(v)>60){$("tripErr").textContent="Wyjazd dłuższy niż 60 dni? Sprawdź daty.";return}
+ const d=D();d.trip=v;d.edit=false;save();render();window.scrollTo(0,0)});
+$("trip").addEventListener("click",e=>{if(e.target.id!=="editTrip")return;D().edit=true;save();render()});
+$("trip").addEventListener("change",e=>{if(e.target.name==="from"){const to=e.target.form.to;if(!to.value||to.value<e.target.value)to.value=e.target.value}});
 $("list").addEventListener("change",e=>{const id=e.target.dataset.id;if(!id)return;const d=D();if(e.target.checked)d.c[id]=1;else delete d.c[id];save();render()});
-$("list").addEventListener("click",e=>{const id=e.target.dataset&&e.target.dataset.del;if(!id)return;e.preventDefault();const d=D(),[si,,oid]=id.split(":");d.x[si]=(d.x[si]||[]).filter(o=>String(o.id)!==oid);delete d.c[id];save();render();toast("Usunięto pozycję")});
-$("list").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=f.t.value.trim();if(!v)return;const d=D(),si=f.dataset.s;(d.x[si]=d.x[si]||[]).push({id:Date.now(),t:v});save();render();const nf=document.querySelector(`form.add[data-s="${si}"] input`);nf&&nf.focus()});
+$("list").addEventListener("click",e=>{const id=e.target.dataset&&e.target.dataset.del;if(!id)return;e.preventDefault();const d=D(),i=id.lastIndexOf(":own:"),ti=id.slice(0,i),oid=id.slice(i+5);d.x[ti]=(d.x[ti]||[]).filter(o=>String(o.id)!==oid);delete d.c[id];save();render();toast("Usunięto pozycję")});
+$("list").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=f.t.value.trim();if(!v)return;const d=D(),ti=f.dataset.s;(d.x[ti]=d.x[ti]||[]).push({id:Date.now(),t:v.replace(/[*|{}]/g,"")});save();render();const nf=[...document.querySelectorAll("form.add")].find(x=>x.dataset.s===ti);nf&&nf.t.focus()});
 $("hideBtn").addEventListener("click",()=>{const d=D();d.h=!d.h;save();render()});
 let armed=0;$("resetBtn").addEventListener("click",e=>{const b=e.currentTarget;if(!armed){armed=1;b.textContent="Na pewno? Dotknij ponownie";b.classList.add("warn");setTimeout(()=>{armed=0;b.textContent="Zacznij od nowa";b.classList.remove("warn")},3500);return}
  armed=0;D().c={};save();render();b.textContent="Zacznij od nowa";b.classList.remove("warn");toast("Odhaczenia wyczyszczone, własne pozycje zostały")});
