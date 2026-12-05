@@ -78,6 +78,15 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 .tips h3{margin:0 0 6px;font-size:15px}
 .tips ul{padding:0 0 0 18px;list-style:disc}.tips li{border:0;padding:3px 0;font-size:14.5px}
 .tips a{color:var(--acc)}
+.back{color:#fff;text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+.btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.newbtn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:4px 0 6px}
+.hd{font-size:15px;color:var(--mut);margin:18px 4px 8px;font-weight:700}
+.trip-row{display:grid;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 10px;color:var(--ink);text-decoration:none}
+.trip-row b{font-size:17px}.trip-row>span{color:var(--mut);font-size:14px}
+.trip-row .ac{color:var(--acc);font-weight:700;font-size:13px}
+.trip-row .bar{height:6px;margin-top:6px}.trip-row small{color:var(--mut);font-size:13px}
+.pastl{opacity:.75}.empty{margin-top:10px}
 .gone{display:none}
 .grid label.wide{grid-column:1/-1}
 .cty{border:0;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
@@ -101,7 +110,7 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
     <path d="M100 18 L110 10 L118 15 L112 19Z M276 10 L285 4 L294 9 L286 13Z" fill="#e8eef3"/>
   </svg>
 </header>
-<nav id="tabs" role="tablist" aria-label="Aktywność"></nav>
+<nav id="tabs" aria-label="Nawigacja"></nav>
 <section class="trip" id="trip"></section>
 <section class="prog" id="prog">
   <div class="row"><div><b id="pct">0%</b> <span id="cnt" style="color:var(--mut)"></span></div>
@@ -167,12 +176,13 @@ FR:{n:"Francja",eu:1,cur:"EUR",sos:[["Alarmowy","112"]],car:"Autostrady płatne 
 DE:{n:"Niemcy",eu:1,cur:"EUR",sos:[["Alarmowy","112"]],tips:[]},
 XX:{n:"Inny kraj",eu:0,sos:[["Alarmowy (Europa)","112"]],tips:["Sprawdź lokalny numer ratownictwa górskiego i zapisz go w telefonie."]}};
 const WINTER=[11,12,1,2,3,4];
-const ORDER=["narty","trekking","skitury","enduro"],KEY="checklista-gorska-v2";
+const ORDER=["narty","trekking","skitury","enduro"],KEY="checklista-gorska-v3";
 let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-st.act=A[st.act]?st.act:"narty";st.d=st.d||{};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+st.trips=st.trips||[];st.seq=st.seq||1;
+// Przeniesienie danych ze starszej wersji (jedna wyprawa na aktywność)
+if(!st.mig){try{const o=JSON.parse(localStorage.getItem("checklista-gorska-v2"))||{};Object.entries(o.d||{}).forEach(([act,d])=>{if(d&&d.trip&&A[act])st.trips.push({id:st.seq++,act,...d.trip,c:d.c||{},x:d.x||{},h:!!d.h})})}catch(e){}st.mig=1}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};save();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const D=()=>st.d[st.act]||(st.d[st.act]={c:{},x:{},h:false,trip:null,edit:true});
 const $=id=>document.getElementById(id);
 const pd=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const cs=t=>(t.countries||[t.country]).filter(k=>K[k]);
@@ -192,66 +202,85 @@ function extra(t){const n=days(t),L=cs(t),m=pd(t.from).getMonth()+1,win=WINTER.i
  if(multi)trip.push("Roaming i mapy offline dla wszystkich krajów trasy");
  out.push([`Dla wyjazdu: ${names(t)}`,trip]);
  if(n>=2){const s=["Nocleg potwierdzony","Kosmetyczka i ręcznik szybkoschnący","Ubranie na wieczór i do spania","*Ładowarki do wszystkiego",`Własne leki na ${fill("{n:dzień,dni,dni}",n)}`];
-  if(st.act==="trekking")s.push("Rezerwacja miejsc w schroniskach","Wkładka lub prześcieradło do śpiwora","Klapki do schroniska");
+  if(t.act==="trekking")s.push("Rezerwacja miejsc w schroniskach","Wkładka lub prześcieradło do śpiwora","Klapki do schroniska");
   out.push([`Wyjazd kilkudniowy (${n} dni)`,s])}
- if(st.act==="trekking"&&win)out.push(["Zimą na szlaku",["*Raczki lub raki","Stuptuty","Czekan|W wysokich partiach gór","*Komunikat lawinowy przeczytany","Ciepła kurtka puchowa","Termos z gorącym napojem","*Zapasowe baterie do czołówki|Dzień jest krótki"]]);
+ if(t.act==="trekking"&&win)out.push(["Zimą na szlaku",["*Raczki lub raki","Stuptuty","Czekan|W wysokich partiach gór","*Komunikat lawinowy przeczytany","Ciepła kurtka puchowa","Termos z gorącym napojem","*Zapasowe baterie do czołówki|Dzień jest krótki"]]);
  return out}
 function tips(t){const n=days(t),L=cs(t),m=pd(t.from).getMonth()+1,win=WINTER.includes(m),multi=L.length>1,out=L.flatMap(k=>K[k].tips.map(x=>multi?`${K[k].n}: ${x}`:x));
  if(multi)out.unshift("Trasa przez granicę: w każdym kraju dzwonisz pod jego numer ratunkowy, a 112 działa wszędzie.");
  const left=Math.round((pd(t.from)-pd(today()))/864e5);
  if(left>=0&&left<=3)out.unshift("Wyjazd tuż-tuż: sprawdź prognozę i warunki, póki masz zasięg.");
- if(win&&[12,1].includes(m))out.push("Zimą dzień jest krótki, w grudniu zmrok zapada ok. 16:00: planuj powrót wcześniej.");
- if(L.includes("SK")&&st.act==="trekking"&&(m>=11||m<6||(m===6&&pd(t.from).getDate()<=15)))out.push("W słowackich Tatrach (TANAP) większość szlaków powyżej schronisk jest zamknięta od 1 listopada do 15 czerwca.");
- if(st.act==="trekking"&&!win&&m>=6&&m<=8)out.push("Latem burze przychodzą zwykle po południu: wychodź wcześnie.");
- if(st.act==="enduro"&&win)out.push("Zimą większość bike parków jest zamknięta: sprawdź, czy trasy działają.");
- if((st.act==="skitury"||st.act==="narty")&&!win)out.push("Poza sezonem zimowym sprawdź, czy ośrodek lub lodowiec są otwarte.");
+ if(win&&[12,1].includes(m))out.push("Zimą dzień jest krótki, w grudniu i styczniu zmrok zapada ok. 16:00: planuj powrót wcześniej.");
+ if(L.includes("SK")&&t.act==="trekking"&&(m>=11||m<6||(m===6&&pd(t.from).getDate()<=15)))out.push("W słowackich Tatrach (TANAP) większość szlaków powyżej schronisk jest zamknięta od 1 listopada do 15 czerwca.");
+ if(t.act==="trekking"&&!win&&m>=6&&m<=8)out.push("Latem burze przychodzą zwykle po południu: wychodź wcześnie.");
+ if(t.act==="enduro"&&win)out.push("Zimą większość bike parków jest zamknięta: sprawdź, czy trasy działają.");
+ if((t.act==="skitury"||t.act==="narty")&&!win)out.push("Poza sezonem zimowym sprawdź, czy ośrodek lub lodowiec są otwarte.");
  if(n>=5)out.push(`Dłuższy wyjazd (${n} dni): sprawdź, gdzie na miejscu wypierzesz ubrania.`);
  return out}
 function item(id,raw,own,checked,n){const star=raw[0]==="*",[t,nt]=fill(star?raw.slice(1):raw,n).split("|");
  return `<li class="${checked?"c":""}"><label><input type="checkbox" data-id="${esc(id)}" ${checked?"checked":""}><span class="t"><span>${star?'<span class="star">★</span>':""}${esc(t)}</span>${nt?`<span class="n">${esc(nt)}</span>`:""}</span>${own?`<button class="del" type="button" data-del="${esc(id)}" aria-label="Usuń ${esc(t)}">×</button>`:""}</label></li>`}
-function tripForm(d){const t=d.trip||{from:today(),to:today(),countries:["PL"],place:""},sel=cs(t);
- return `<form class="card" id="tripForm"><h2>Twój wyjazd: ${esc(A[st.act].name.toLowerCase())}</h2><p class="m">Podaj daty i miejsce. Dopasuję ilości rzeczy do liczby dni i dodam porady dla kraju i pory roku.</p>
- <div class="grid"><label>Początek<input type="date" name="from" value="${esc(t.from)}" required></label><label>Koniec<input type="date" name="to" value="${esc(t.to)}" required></label>
+function tripForm(t,isNew){const sel=cs(t);
+ return `<form class="card" id="tripForm"><h2>${isNew?"Nowa wyprawa":"Zmień wyprawę"}</h2><p class="m">Podaj aktywność, daty i miejsce. Dopasuję ilości rzeczy do liczby dni i dodam porady dla kraju i pory roku.</p>
+ <fieldset class="cty"><legend>Aktywność</legend>${ORDER.map(k=>`<label><input type="radio" name="act" value="${k}" ${k===t.act?"checked":""}><span>${A[k].name}</span></label>`).join("")}</fieldset>
+ <div class="grid" style="margin-top:12px"><label>Początek<input type="date" name="from" value="${esc(t.from)}" required></label><label>Koniec<input type="date" name="to" value="${esc(t.to)}" required></label>
  <label class="wide">Miejscowość lub trasa<input name="place" value="${esc(t.place)}" placeholder="np. Zakopane" maxlength="60" required></label></div>
  <fieldset class="cty"><legend>Kraje (zaznacz wszystkie na trasie)</legend>${Object.entries(K).map(([k,v])=>`<label><input type="checkbox" name="cty" value="${k}" ${sel.includes(k)?"checked":""}><span>${v.n}</span></label>`).join("")}</fieldset>
- <p class="err" id="tripErr"></p><button class="go" type="submit">${d.trip?"Zapisz zmiany":"Pokaż moją listę"}</button></form>`}
-function tripCard(t){const n=days(t),L=cs(t),tp=tips(t),wantLav=st.act==="skitury"||(st.act==="trekking"&&WINTER.includes(pd(t.from).getMonth()+1));
+ <p class="err" id="tripErr"></p><button class="go" type="submit">${isNew?"Zapisz i pokaż listę":"Zapisz zmiany"}</button>
+ ${isNew?"":`<div class="tools" style="margin-top:10px"><button type="button" id="delTrip">Usuń wyprawę</button></div>`}</form>`}
+function tripCard(t){const n=days(t),L=cs(t),tp=tips(t),wantLav=t.act==="skitury"||(t.act==="trekking"&&WINTER.includes(pd(t.from).getMonth()+1));
  let lav=null;if(wantLav){const ls=L.map(k=>K[k].lav).filter(Boolean);if(L.some(k=>!K[k].lav))ls.push(["avalanches.org (Europa)","https://www.avalanches.org"]);lav=ls}
- return `<div class="card"><div class="sum"><div><b>${esc(t.place)}, ${esc(names(t))}</b><span>${fmt(t.from)}${t.from!==t.to?" – "+fmt(t.to):""} · ${fill("{n:dzień,dni,dni}",n)}</span></div><button type="button" id="editTrip">Zmień</button></div>
+ return `<div class="card"><div class="sum"><div><b>${esc(t.place)}, ${esc(names(t))}</b><span>${fmt(t.from)}${t.from!==t.to?" – "+fmt(t.to):""} · ${fill("{n:dzień,dni,dni}",n)}</span></div><span class="btns"><button type="button" id="editTrip">Zmień</button><button type="button" id="copyTrip">Powtórz</button></span></div>
  ${tp.length||lav?`<div class="tips"><h3>Ważne na ten wyjazd</h3><ul>${tp.map(x=>`<li>${esc(x)}</li>`).join("")}${lav?`<li>Komunikat lawinowy: ${lav.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join(", ")}</li>`:""}</ul></div>`:""}</div>`}
-function render(){const a=A[st.act],d=D(),t=d.trip;
- $("tabs").innerHTML=ORDER.map(k=>`<button role="tab" type="button" data-k="${k}" aria-selected="${k===st.act}">${A[k].name}</button>`).join("");
- $("sub").textContent=a.sub+". Działa też bez zasięgu.";
+const route=()=>{const h=location.hash.slice(1),m=h.match(/^w-(\d+)(-edycja)?$/);if(h==="nowa")return{v:"new"};if(m){const t=st.trips.find(x=>x.id===+m[1]);if(t)return{v:m[2]?"edit":"trip",t}}return{v:"home"}};
+const pctOf=t=>{const n=days(t);let all=0,done=0;extra(t).concat(A[t.act].s).forEach(([ti,items])=>{const ids=items.map(r=>`${ti}:${r}`).concat((t.x[ti]||[]).map(o=>`${ti}:own:${o.id}`));all+=ids.length;done+=ids.filter(i=>t.c[i]).length});return all?Math.round(done*100/all):0};
+let draft=null;
+function home(){const td=today(),up=st.trips.filter(t=>t.to>=td).sort((a,b)=>a.from<b.from?-1:1),past=st.trips.filter(t=>t.to<td).sort((a,b)=>a.from>b.from?-1:1);
+ const row=t=>{const p=pctOf(t);return `<a class="trip-row" href="#w-${t.id}"><span class="ac">${esc(A[t.act].name)}</span><b>${esc(t.place)}</b><span>${fmt(t.from)}${t.from!==t.to?" – "+fmt(t.to):""} · ${esc(names(t))}</span><span class="bar"><i style="width:${p}%"></i></span><small>spakowane ${p}%</small></a>`};
+ return `<a class="go newbtn" href="#nowa">+ Nowa wyprawa</a>
+ ${st.trips.length?"":`<div class="card empty"><h2>Nie masz jeszcze wypraw</h2><p class="m">Dodaj pierwszą: wybierz aktywność, daty i miejsce, a lista dopasuje się do wyjazdu. Wyprawy zapisują się w telefonie i działają bez zasięgu.</p></div>`}
+ ${up.length?`<h2 class="hd">Nadchodzące i trwające</h2>${up.map(row).join("")}`:""}
+ ${past.length?`<h2 class="hd">Minione</h2><div class="pastl">${past.map(row).join("")}</div>`:""}`}
+function render(){const r=route(),t=r.t;
+ $("tabs").innerHTML=r.v==="home"?"":`<a class="back" href="#">← Moje wyprawy</a>`;$("tabs").classList.toggle("gone",r.v==="home");
+ $("sub").textContent=(t&&r.v==="trip"?A[t.act].sub:"Twoje wyprawy w góry")+". Działa też bez zasięgu.";
  const L=t?cs(t):["PL"];
  $("sosTxt").innerHTML=L.map(k=>`<strong>Numery ratunkowe, ${esc(K[k].n)}:</strong> `+K[k].sos.map(([l,num])=>`${esc(l)} <a href="tel:${num.replace(/\s/g,"")}">${esc(num)}</a>`).join(", ")+".").join("<br>")+(L.includes("PL")?" Aplikacja Ratunek działa w Polsce i wysyła ratownikom Twoją pozycję.":"");
- const editing=!t||d.edit;
- $("trip").innerHTML=editing?tripForm(d):tripCard(t);
- $("prog").classList.toggle("gone",editing);$("list").classList.toggle("gone",editing);
- if(editing){$("list").innerHTML="";return}
+ const showList=r.v==="trip";$("prog").classList.toggle("gone",!showList);
+ if(r.v==="home"){$("trip").innerHTML="";$("list").innerHTML=home();$("list").classList.remove("hide");return}
+ if(r.v==="new"){$("trip").innerHTML=tripForm(draft||{act:"narty",from:today(),to:today(),countries:["PL"],place:""},true);$("list").innerHTML="";return}
+ if(r.v==="edit"){$("trip").innerHTML=tripForm(t,false);$("list").innerHTML="";return}
+ $("trip").innerHTML=tripCard(t);
  const n=days(t);let all=0,done=0;
- $("list").innerHTML=extra(t).concat(a.s).map(([title,items])=>{const own=(d.x[title]||[]);
+ $("list").innerHTML=extra(t).concat(A[t.act].s).map(([title,items])=>{const own=(t.x[title]||[]);
   const rows=items.map(r=>[`${title}:${r}`,r,false]).concat(own.map(o=>[`${title}:own:${o.id}`,o.t,true]));
-  const k=rows.filter(r=>d.c[r[0]]).length;all+=rows.length;done+=k;
-  return `<details open><summary>${esc(title)}<small class="${k===rows.length?"done":""}">${k}/${rows.length}</small></summary><ul>${rows.map(r=>item(r[0],r[1],r[2],!!d.c[r[0]],n)).join("")}</ul><form class="add" data-s="${esc(title)}"><input name="t" placeholder="Dodaj własną pozycję" aria-label="Dodaj własną pozycję do: ${esc(title)}" maxlength="120"><button type="submit">Dodaj</button></form></details>`}).join("");
- $("list").classList.toggle("hide",!!d.h);$("hideBtn").classList.toggle("on",!!d.h);
- $("hideBtn").textContent=d.h?"Pokaż spakowane":"Ukryj spakowane";
+  const k=rows.filter(r=>t.c[r[0]]).length;all+=rows.length;done+=k;
+  return `<details open><summary>${esc(title)}<small class="${k===rows.length?"done":""}">${k}/${rows.length}</small></summary><ul>${rows.map(r=>item(r[0],r[1],r[2],!!t.c[r[0]],n)).join("")}</ul><form class="add" data-s="${esc(title)}"><input name="t" placeholder="Dodaj własną pozycję" aria-label="Dodaj własną pozycję do: ${esc(title)}" maxlength="120"><button type="submit">Dodaj</button></form></details>`}).join("");
+ $("list").classList.toggle("hide",!!t.h);$("hideBtn").classList.toggle("on",!!t.h);
+ $("hideBtn").textContent=t.h?"Pokaż spakowane":"Ukryj spakowane";
  const p=all?Math.round(done*100/all):0;$("pct").textContent=p+"%";$("cnt").textContent=`spakowane ${done} z ${all}`;$("barI").style.width=p+"%";}
+const T=()=>route().t;
 let tt;const toast=m=>{const el=$("toast");el.textContent=m;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),2200)};
-$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.act=b.dataset.k;save();render();window.scrollTo(0,0)});
-$("trip").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v={from:f.from.value,to:f.to.value,countries:[...f.querySelectorAll('input[name=cty]:checked')].map(x=>x.value),place:f.place.value.trim()};
+addEventListener("hashchange",()=>{render();window.scrollTo(0,0)});
+$("trip").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v={act:(f.querySelector("input[name=act]:checked")||{}).value,from:f.from.value,to:f.to.value,countries:[...f.querySelectorAll("input[name=cty]:checked")].map(x=>x.value),place:f.place.value.trim()};
+ if(!A[v.act]){$("tripErr").textContent="Wybierz aktywność.";return}
  if(!v.countries.length){$("tripErr").textContent="Zaznacz co najmniej jeden kraj.";return}
  if(!v.from||!v.to||!v.place){$("tripErr").textContent="Uzupełnij daty i miejscowość.";return}
  if(pd(v.to)<pd(v.from)){$("tripErr").textContent="Koniec nie może być przed początkiem.";return}
  if(days(v)>60){$("tripErr").textContent="Wyjazd dłuższy niż 60 dni? Sprawdź daty.";return}
- const d=D();d.trip=v;d.edit=false;save();render();window.scrollTo(0,0)});
-$("trip").addEventListener("click",e=>{if(e.target.id!=="editTrip")return;D().edit=true;save();render()});
+ const r=route();let t=r.t;if(r.v==="new"){t={id:st.seq++,c:{},x:{},h:false};st.trips.push(t);draft=null}
+ Object.assign(t,v);save();location.replace("#w-"+t.id)});
+let armDel=0;$("trip").addEventListener("click",e=>{const t=T();
+ if(e.target.id==="editTrip"){location.hash="w-"+t.id+"-edycja";return}
+ if(e.target.id==="copyTrip"){draft={act:t.act,from:today(),to:today(),countries:cs(t),place:t.place};location.hash="nowa";toast("Ustaw nowe daty: odhaczenia zaczną się od zera");return}
+ if(e.target.id==="delTrip"){const b=e.target;if(!armDel){armDel=1;b.textContent="Na pewno usunąć? Dotknij ponownie";b.classList.add("warn");setTimeout(()=>{armDel=0;b.textContent="Usuń wyprawę";b.classList.remove("warn")},3500);return}
+  armDel=0;st.trips=st.trips.filter(x=>x!==t);save();location.replace("#");toast("Wyprawa usunięta")}});
 $("trip").addEventListener("change",e=>{if(e.target.name==="from"){const to=e.target.form.to;if(!to.value||to.value<e.target.value)to.value=e.target.value}});
-$("list").addEventListener("change",e=>{const id=e.target.dataset.id;if(!id)return;const d=D();if(e.target.checked)d.c[id]=1;else delete d.c[id];save();render()});
-$("list").addEventListener("click",e=>{const id=e.target.dataset&&e.target.dataset.del;if(!id)return;e.preventDefault();const d=D(),i=id.lastIndexOf(":own:"),ti=id.slice(0,i),oid=id.slice(i+5);d.x[ti]=(d.x[ti]||[]).filter(o=>String(o.id)!==oid);delete d.c[id];save();render();toast("Usunięto pozycję")});
-$("list").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=f.t.value.trim();if(!v)return;const d=D(),ti=f.dataset.s;(d.x[ti]=d.x[ti]||[]).push({id:Date.now(),t:v.replace(/[*|{}]/g,"")});save();render();const nf=[...document.querySelectorAll("form.add")].find(x=>x.dataset.s===ti);nf&&nf.t.focus()});
-$("hideBtn").addEventListener("click",()=>{const d=D();d.h=!d.h;save();render()});
+$("list").addEventListener("change",e=>{const id=e.target.dataset.id,t=T();if(!id||!t)return;if(e.target.checked)t.c[id]=1;else delete t.c[id];save();render()});
+$("list").addEventListener("click",e=>{const id=e.target.dataset&&e.target.dataset.del,t=T();if(!id||!t)return;e.preventDefault();const i=id.lastIndexOf(":own:"),ti=id.slice(0,i),oid=id.slice(i+5);t.x[ti]=(t.x[ti]||[]).filter(o=>String(o.id)!==oid);delete t.c[id];save();render();toast("Usunięto pozycję")});
+$("list").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=f.t.value.trim(),t=T();if(!v||!t)return;const ti=f.dataset.s;(t.x[ti]=t.x[ti]||[]).push({id:Date.now(),t:v.replace(/[*|{}]/g,"")});save();render();const nf=[...document.querySelectorAll("form.add")].find(x=>x.dataset.s===ti);nf&&nf.t.focus()});
+$("hideBtn").addEventListener("click",()=>{const t=T();t.h=!t.h;save();render()});
 let armed=0;$("resetBtn").addEventListener("click",e=>{const b=e.currentTarget;if(!armed){armed=1;b.textContent="Na pewno? Dotknij ponownie";b.classList.add("warn");setTimeout(()=>{armed=0;b.textContent="Zacznij od nowa";b.classList.remove("warn")},3500);return}
- armed=0;D().c={};save();render();b.textContent="Zacznij od nowa";b.classList.remove("warn");toast("Odhaczenia wyczyszczone, własne pozycje zostały")});
+ armed=0;T().c={};save();render();b.textContent="Zacznij od nowa";b.classList.remove("warn");toast("Odhaczenia wyczyszczone, własne pozycje zostały")});
 render();
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 }
