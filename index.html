@@ -110,7 +110,7 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 .scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}.card,.tips{min-width:0;overflow-wrap:anywhere}
 .wx{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 8px}.wx th,.wx td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 .wx td.n{text-align:right;font-variant-numeric:tabular-nums}.wx tr.bad td{background:color-mix(in srgb,var(--acc) 12%,transparent)}
-.wx th,.wx td{overflow-wrap:normal;vertical-align:top}.wx td.wi{text-align:center;padding:0}.wib{font-size:22px;line-height:1;background:none;border:0;padding:4px 6px;min-height:36px;cursor:pointer}.wx small{font-weight:400;color:var(--mut)}
+.wx th,.wx td{overflow-wrap:normal;vertical-align:top}.wx td.wi{text-align:center;padding:0}.wx th:nth-child(n+3){text-align:right}.wx th:nth-child(2){text-align:center}.wib{font-size:22px;line-height:1;background:none;border:0;padding:4px 6px;min-height:36px;cursor:pointer}.wx small{font-weight:400;color:var(--mut)}
 @media(max-width:480px){.wx{font-size:13px}.wx th,.wx td{padding:5px 3px}}
 .upd{margin:0;align-self:center}.src{font-size:13px}button:disabled{opacity:.5}
 #avReg{font:16px system-ui,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
@@ -408,7 +408,7 @@ function liveCard(t){const L=t.live||{},wx=L.wx,pt=L.pt;
  <div class="tools"><button type="button" id="liveRef" ${busy||!navigator.onLine?"disabled":""}>${tx("Odśwież","Refresh")}</button><span class="m upd">${st0}</span></div>
  <p class="m src">${tx("Prognoza","Forecast")}: Open-Meteo. ${tx("Oficjalne ostrzeżenia","Official warnings")}: <a href="https://meteoalarm.org" target="_blank" rel="noopener">meteoalarm.org</a></p></div>${avBlock(t)}`}
 function renderLiveOnly(){const el=document.getElementById("liveBox"),t=T();if(el&&t)el.innerHTML=liveCard(t)}
-const VER="1.14 (2026-12-05)";
+const VER="1.15 (2026-12-05)";
 function settings(){const n=st.trips.length,ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone,framed=window.top!==window;
  return `<div class="card set"><h2>${tx("Ustawienia","Settings")}</h2>
  <h3>${tx("Język","Language")}</h3><fieldset class="cty" style="margin:0"><label><input type="radio" name="lang" value="pl" ${st.lang!=="en"?"checked":""}><span>Polski</span></label><label><input type="radio" name="lang" value="en" ${st.lang==="en"?"checked":""}><span>English</span></label></fieldset>
