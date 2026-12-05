@@ -91,6 +91,13 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 .mail input{font:16px system-ui,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
 .tips a.tbtn,.tbtn{display:inline-flex;align-items:center;min-height:40px;border-radius:10px;padding:6px 14px;background:var(--sky);color:#fff;text-decoration:none;font:600 14px system-ui,sans-serif}
 .tips p.m{margin:0 0 10px}
+.back.right{margin-left:auto}
+.set h3{margin:18px 0 6px;font-size:15px}.set dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:6px 12px;margin:0;font-size:14.5px}
+.set dt{color:var(--mut)}.set dd{margin:0;font-weight:600}
+.filebtn{position:relative;display:inline-flex;align-items:center;min-height:40px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px;font:500 14px system-ui,sans-serif;cursor:pointer}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.paste{border:0;margin:8px 0 0}.paste summary{padding:6px 0;min-height:0;font-size:14px;font-weight:600;color:var(--mut)}
+.paste textarea{width:100%;font:14px ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:8px}
 .gone{display:none}
 .grid label.wide{grid-column:1/-1}
 .cty{border:0;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
@@ -261,7 +268,26 @@ function listText(t,en){const n=days(t),tr=s=>en?trEn(s,t):fill(s,n);return extr
  return tr(ti).toUpperCase()+"\n"+rows.map(([id,r])=>`${t.c[id]?"[x]":"[ ]"} ${tr(r.replace(/^\*/,"").split("|")[0])}`).join("\n")}).join("\n\n")}
 function tripText(t){const n=days(t);return `Trip: ${t.place}\nCountries: ${cs(t).map(k=>CEN[k]).join(", ")}\nActivity: ${EN[t.act]}\nStart date: ${t.from}\nEnd date: ${t.to}\nDuration: ${n} ${n===1?"day":"days"}\nPacked: ${pctOf(t)}%\n\nPacking checklist ([x] = packed):\n\n${listText(t,true)}\n\nEmergency numbers:\n${cs(t).map(k=>CEN[k]+": "+K[k].sos.map(s=>s[1].replace(/\u00a0/g," ")).join(", ")).join("\n")}`}
 function tripMail(t){return `mailto:plans@tripit.com?subject=${encodeURIComponent(`${EN[t.act]}: ${t.place}, ${t.from} - ${t.to}`)}&body=${encodeURIComponent(tripText(t))}`}
-const route=()=>{const h=location.hash.slice(1),m=h.match(/^w-(\d+)(-edycja)?$/);if(h==="nowa")return{v:"new"};if(m){const t=st.trips.find(x=>x.id===+m[1]);if(t)return{v:m[2]?"edit":"trip",t}}return{v:"home"}};
+const VER="1.6 (5 gru 2026)";
+function settings(){const n=st.trips.length,ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+ return `<div class="card set"><h2>Ustawienia</h2>
+ <h3>Stan aplikacji</h3><dl>
+ <dt>Połączenie</dt><dd>${navigator.onLine?"Online":"Offline (bez zasięgu)"}</dd>
+ <dt>Gotowa do pracy offline</dt><dd>${ctl?"Tak, pliki są zapisane w telefonie":"Jeszcze nie: otwórz aplikację raz z zasięgiem z adresu GitHub Pages"}</dd>
+ <dt>Zainstalowana na ekranie</dt><dd>${sa?"Tak":"Nie (działa w przeglądarce)"}</dd>
+ <dt>Wersja</dt><dd>${VER}</dd>
+ <dt>Zapisane wyprawy</dt><dd>${n}</dd></dl>
+ <h3>TripIt</h3><label class="mail">Twój e-mail w TripIt<input type="email" id="tiMail" value="${esc(st.email||"")}" placeholder="np. jan@gmail.com" autocomplete="email"></label>
+ <p class="m">Mail do plans@tripit.com wysyłasz z tego adresu. Treść maila jest po angielsku.</p>
+ <h3>Kopia zapasowa</h3><p class="m">Dane są tylko w tym telefonie. Zrób kopię przed zmianą telefonu albo wyczyszczeniem przeglądarki.</p>
+ <div class="tools"><button type="button" id="expDl">Pobierz kopię</button><button type="button" id="expCp">Kopiuj kopię</button><label class="filebtn">Wczytaj kopię<input type="file" id="impFile" accept=".json,application/json,text/plain"></label></div>
+ <details class="paste"><summary>Wklej kopię jako tekst</summary><textarea id="impTxt" rows="4" placeholder="Wklej tu skopiowaną kopię"></textarea><div class="tools"><button type="button" id="impBtn">Wczytaj z tekstu</button></div></details>
+ <h3>Instalacja na telefonie</h3><p class="m">iPhone: Safari → Udostępnij → „Do ekranu początkowego”. Android: Chrome → menu ⋮ → „Zainstaluj aplikację”. Adres: https://przkabpl.github.io/checklista-gorska/</p>
+ <h3>Usuwanie</h3><div class="tools"><button type="button" id="wipe">Usuń wszystkie dane</button></div></div>`}
+function importData(txt){try{const o=JSON.parse(txt);if(!o||!Array.isArray(o.trips))throw 0;
+ const ids=new Set(st.trips.map(t=>t.id));let k=0;o.trips.forEach(t=>{if(!t||!A[t.act]||!t.from||!t.to)return;const c={...t,c:t.c||{},x:t.x||{}};if(ids.has(c.id))c.id=st.seq++;st.seq=Math.max(st.seq,c.id+1);st.trips.push(c);k++});
+ if(!st.email&&o.email)st.email=o.email;save();render();toast(`Wczytano wyprawy: ${k}`)}catch(e){toast("To nie wygląda na kopię z tej aplikacji")}}
+const route=()=>{const h=location.hash.slice(1),m=h.match(/^w-(\d+)(-edycja)?$/);if(h==="nowa")return{v:"new"};if(h==="ustawienia")return{v:"set"};if(m){const t=st.trips.find(x=>x.id===+m[1]);if(t)return{v:m[2]?"edit":"trip",t}}return{v:"home"}};
 const pctOf=t=>{const n=days(t);let all=0,done=0;extra(t).concat(A[t.act].s).forEach(([ti,items])=>{const ids=items.map(r=>`${ti}:${r}`).concat((t.x[ti]||[]).map(o=>`${ti}:own:${o.id}`));all+=ids.length;done+=ids.filter(i=>t.c[i]).length});return all?Math.round(done*100/all):0};
 let draft=null;
 function home(){const td=today(),up=st.trips.filter(t=>t.to>=td).sort((a,b)=>a.from<b.from?-1:1),past=st.trips.filter(t=>t.to<td).sort((a,b)=>a.from>b.from?-1:1);
@@ -271,11 +297,12 @@ function home(){const td=today(),up=st.trips.filter(t=>t.to>=td).sort((a,b)=>a.f
  ${up.length?`<h2 class="hd">Nadchodzące i trwające</h2>${up.map(row).join("")}`:""}
  ${past.length?`<h2 class="hd">Minione</h2><div class="pastl">${past.map(row).join("")}</div>`:""}`}
 function render(){const r=route(),t=r.t;
- $("tabs").innerHTML=r.v==="home"?"":`<a class="back" href="#">← Moje wyprawy</a>`;$("tabs").classList.toggle("gone",r.v==="home");
+ $("tabs").innerHTML=r.v==="home"?`<a class="back right" href="#ustawienia">Ustawienia</a>`:`<a class="back" href="#">← Moje wyprawy</a>`;
  $("sub").textContent=(t&&r.v==="trip"?A[t.act].sub:"Twoje wyprawy w góry")+". Działa też bez zasięgu.";
  const L=t?cs(t):["PL"];
  $("sosTxt").innerHTML=L.map(k=>`<strong>Numery ratunkowe, ${esc(K[k].n)}:</strong> `+K[k].sos.map(([l,num])=>`${esc(l)} <a href="tel:${num.replace(/\s/g,"")}">${esc(num)}</a>`).join(", ")+".").join("<br>")+(L.includes("PL")?" Aplikacja Ratunek działa w Polsce i wysyła ratownikom Twoją pozycję.":"");
  const showList=r.v==="trip";$("prog").classList.toggle("gone",!showList);
+ if(r.v==="set"){$("trip").innerHTML=settings();$("list").innerHTML="";return}
  if(r.v==="home"){$("trip").innerHTML="";$("list").innerHTML=home();$("list").classList.remove("hide");return}
  if(r.v==="new"){$("trip").innerHTML=tripForm(draft||{act:"narty",from:today(),to:today(),countries:["PL"],place:""},true);$("list").innerHTML="";return}
  if(r.v==="edit"){$("trip").innerHTML=tripForm(t,false);$("list").innerHTML="";return}
@@ -299,7 +326,16 @@ $("trip").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v={a
  if(days(v)>60){$("tripErr").textContent="Wyjazd dłuższy niż 60 dni? Sprawdź daty.";return}
  const r=route();let t=r.t;if(r.v==="new"){t={id:st.seq++,c:{},x:{},h:false};st.trips.push(t);draft=null}
  Object.assign(t,v);save();location.replace("#w-"+t.id)});
-let armDel=0;$("trip").addEventListener("click",e=>{const t=T();
+let armWipe=0;const backup=()=>JSON.stringify({app:"checklista-gorska",ver:VER,email:st.email||"",trips:st.trips});
+$("trip").addEventListener("click",e=>{const id=e.target.id;
+ if(id==="expDl"){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([backup()],{type:"application/json"}));a.download=`checklista-gorska-${today()}.json`;document.body.appendChild(a);a.click();a.remove();toast("Pobieranie kopii")}catch(err){toast("Pobieranie niedostępne: użyj „Kopiuj kopię”")}}
+ if(id==="expCp"){(navigator.clipboard?navigator.clipboard.writeText(backup()):Promise.reject()).then(()=>toast("Kopia skopiowana do schowka"),()=>toast("Nie udało się skopiować"))}
+ if(id==="impBtn"){importData($("impTxt").value)}
+ if(id==="wipe"){const b=e.target;if(!armWipe){armWipe=1;b.textContent="Usunąć wszystko? Dotknij ponownie";b.classList.add("warn");setTimeout(()=>{armWipe=0;b.textContent="Usuń wszystkie dane";b.classList.remove("warn")},3500);return}
+  armWipe=0;st.trips=[];st.email="";save();render();toast("Wszystkie dane usunięte")}});
+$("trip").addEventListener("change",e=>{if(e.target.id==="impFile"&&e.target.files[0]){e.target.files[0].text().then(importData);e.target.value=""}});
+addEventListener("online",()=>route().v==="set"&&render());addEventListener("offline",()=>route().v==="set"&&render());
+let armDel=0;$("trip").addEventListener("click",e=>{const t=T();if(!t)return;
  if(e.target.id==="editTrip"){location.hash="w-"+t.id+"-edycja";return}
  if(e.target.id==="copyList"){const txt=tripText(t);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Skopiowano listę"),()=>toast("Nie udało się skopiować"));return}
  if(e.target.id==="copyTrip"){draft={act:t.act,from:today(),to:today(),countries:cs(t),place:t.place};location.hash="nowa";toast("Ustaw nowe daty: odhaczenia zaczną się od zera");return}
