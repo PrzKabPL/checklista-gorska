@@ -114,7 +114,7 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 @media(max-width:480px){.wx{font-size:13px}.wx th,.wx td{padding:5px 3px}}
 .upd{margin:0;align-self:center}.src{font-size:13px}button:disabled{opacity:.5}
 #avReg{font:16px system-ui,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
-.route{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}.rh{display:flex;justify-content:space-between;align-items:center;gap:8px}.rh b{overflow-wrap:anywhere}
+.route{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}.rh{display:flex;justify-content:space-between;align-items:center;gap:8px}.rh b{overflow-wrap:anywhere;flex:1}.mapy{font-size:13.5px;font-weight:600;color:var(--acc);white-space:nowrap}a.gpxbtn{text-decoration:none;border-style:solid}
 .prof{display:block;width:100%;height:50px;margin:4px 0}.rday h4{margin:12px 0 4px;font-size:14.5px}
 .gpxbtn{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px dashed var(--line);border-radius:999px;font-weight:600;font-size:14.5px;cursor:pointer;color:var(--acc)}
 .ban{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:10px;padding:10px 12px;font-size:14.5px}
@@ -393,13 +393,14 @@ function profile(r){const p=r.pts.filter(q=>q[2]!=null);if(p.length<2)return"";l
  const mn=Math.min(...p.map(q=>q[2])),mx=Math.max(...p.map(q=>q[2])),H=50,W=300,sy=v=>H-2-(mx>mn?(v-mn)/(mx-mn)*(H-6):H/2);
  const pl=p.map((q,i)=>`${(xs[i]/(d||1)*W).toFixed(1)},${sy(q[2]).toFixed(1)}`).join(" ");
  return `<svg class="prof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,${H} ${pl} ${W},${H}" fill="color-mix(in srgb,var(--acc) 18%,transparent)" stroke="none"/><polyline points="${pl}" fill="none" stroke="var(--acc)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`}
+const MAPY=(lat,lon,z)=>`https://mapy.com/fnc/v1/showmap?mapset=winter&center=${lon},${lat}&zoom=${z}&marker=true`;
 function routesCard(t){if(!ROUTE_ACT.includes(t.act))return"";const R=t.routes||{},n=days(t),ds=Array.from({length:n},(_,i)=>addD(t.from,i)),orphan=Object.keys(R).filter(d=>!ds.includes(d)&&R[d].length).sort();
  const sel=AVSEL[t.id];
- const one=(d,r)=>{const lv=r.max!=null?lvlAt(sel,r.max):null;return `<div class="route"><div class="rh"><b>${esc(r.name)}</b><button type="button" class="del" data-rdel="${d}|${r.id}" aria-label="${tx("Usuń trasę","Remove route")} ${esc(r.name)}">×</button></div>
+ const one=(d,r)=>{const lv=r.max!=null?lvlAt(sel,r.max):null;return `<div class="route"><div class="rh"><b>${esc(r.name)}</b><a class="mapy" href="${MAPY(r.pts[0][0],r.pts[0][1],14)}" target="_blank" rel="noopener">${tx("Start w Mapy.com","Start in Mapy.com")}</a><button type="button" class="del" data-rdel="${d}|${r.id}" aria-label="${tx("Usuń trasę","Remove route")} ${esc(r.name)}">×</button></div>
   <p class="m">${String(r.km).replace(".",st.lang==="en"?".":",")} km${r.up!=null?` · ↑ ${r.up} m · ↓ ${r.down} m · ${tx("najwyżej","highest")} ${r.max} m`:tx(" · brak wysokości w pliku"," · no elevation in file")}${r.eleSrc?tx(" (wysokości z modelu terenu)"," (elevation from terrain model)"):""}</p>
   ${profile(r)}${lv?`<p class="m">${tx(`Zagrożenie lawinowe na ${r.max} m`,`Avalanche danger at ${r.max} m`)}: <span class="lvl" style="background:${DCOL[lv]}">${lv}</span> ${tx(DL[lv][0],DL[lv][1])}</p>`:""}</div>`};
  const day=(d,lab)=>`<div class="rday"><h4>${lab}</h4>${(R[d]||[]).map(r=>one(d,r)).join("")}${lab.startsWith("⚠")?"":`<label class="gpxbtn">+ ${tx("Dodaj trasę GPX","Add GPX route")}<input type="file" data-gpx="${d}" hidden></label>`}</div>`;
- return `<div class="tips"><h3>${tx("Planowane trasy","Planned routes")}</h3><p class="m">${tx("Zapisz trasę z Mapy.com jako plik GPX (eksport GPX w szczegółach trasy) i dodaj ją do dnia wyprawy. Trasa zapisze się w telefonie i będzie dostępna bez zasięgu.","Save the route from Mapy.com as a GPX file (GPX export in the route details) and add it to a day of the trip. It is stored on the phone and available offline.")}</p>
+ return `<div class="tips"><h3>${tx("Planowane trasy","Planned routes")}</h3><p class="m">${tx("Zapisz trasę z Mapy.com jako plik GPX (eksport GPX w szczegółach trasy) i dodaj ją do dnia wyprawy. Trasa zapisze się w telefonie i będzie dostępna bez zasięgu.","Save the route from Mapy.com as a GPX file (GPX export in the route details) and add it to a day of the trip. It is stored on the phone and available offline.")}</p>${t.live&&t.live.pt?`<p><a class="gpxbtn" href="${MAPY(t.live.pt.lat,t.live.pt.lon,13)}" target="_blank" rel="noopener">${tx(`Zaplanuj w Mapy.com: ${esc(t.place)}`,`Plan in Mapy.com: ${esc(t.place)}`)} ↗</a></p>`:""}
  ${ds.map((d,i)=>day(d,`${tx("Dzień","Day")} ${i+1} · ${fmt(d)}`)).join("")}${orphan.map(d=>day(d,`⚠ ${fmt(d)}: ${tx("poza terminem wyprawy","outside the trip dates")}`)).join("")}</div>`}
 function routesText(t){const R=t.routes||{};const o=[];Object.keys(R).sort().forEach(d=>R[d].forEach(r=>o.push(`${d}: ${r.name}, ${r.km} km${r.up!=null?`, +${r.up} m / -${r.down} m, max ${r.max} m`:""}`)));return o.length?"\n\nPlanned routes:\n"+o.join("\n"):""}
 let REG=null;
@@ -454,7 +455,7 @@ function liveCard(t){const L=t.live||{},wx=L.wx,pt=L.pt;
  <div class="tools"><button type="button" id="liveRef" ${busy||!navigator.onLine?"disabled":""}>${tx("Odśwież","Refresh")}</button><span class="m upd">${st0}</span></div>
  <p class="m src">${tx("Prognoza","Forecast")}: Open-Meteo. ${tx("Oficjalne ostrzeżenia","Official warnings")}: <a href="https://meteoalarm.org" target="_blank" rel="noopener">meteoalarm.org</a></p></div>${avBlock(t)}`}
 function renderLiveOnly(){const el=document.getElementById("liveBox"),t=T();if(el&&t)el.innerHTML=liveCard(t)}
-const VER="1.21 (2026-12-05)";
+const VER="1.22 (2026-12-05)";
 function settings(){const n=st.trips.length,ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone,framed=window.top!==window;
  return `<div class="card set"><h2>${tx("Ustawienia","Settings")}</h2>
  <h3>${tx("Język","Language")}</h3><fieldset class="cty" style="margin:0"><label><input type="radio" name="lang" value="pl" ${st.lang!=="en"?"checked":""}><span>Polski</span></label><label><input type="radio" name="lang" value="en" ${st.lang==="en"?"checked":""}><span>English</span></label></fieldset>
