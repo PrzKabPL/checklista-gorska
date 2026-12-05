@@ -302,6 +302,7 @@ const noteL=(s,t)=>{if(st.lang!=="en"||!s)return s;if(NOTES[s])return NOTES[s];c
 const mainL=(s,t)=>st.lang==="en"?trEn(s,t):fill(s,days(t));
 // Dane na żywo: prognoza (Open-Meteo) i komunikaty lawinowe (EAWS, Varsom), zapisywane do pracy offline
 const AVC={PL:["PL"],SK:["SK"],CZ:["CZ"],AT:["AT-02","AT-03","AT-04","AT-05","AT-06","AT-07","AT-08"],IT:["IT-32-BZ","IT-32-TN","IT-21","IT-23","IT-25","IT-34","IT-36","IT-57"],CH:["CH"],FR:["FR"],DE:["DE-BY"]};
+const ADM={"Tyrol":["AT-07"],"Salzburg":["AT-05"],"Vorarlberg":["AT-08"],"Carinthia":["AT-02"],"Styria":["AT-06"],"Upper Austria":["AT-04"],"Lower Austria":["AT-03"],"Trentino-Alto Adige":["IT-32-BZ","IT-32-TN"],"Aosta Valley":["IT-23"],"Piedmont":["IT-21"],"Lombardy":["IT-25"],"Veneto":["IT-34"],"Friuli Venezia Giulia":["IT-36"],"Bavaria":["DE-BY"]};
 const DL=[null,["niskie","low"],["umiarkowane","moderate"],["znaczne","considerable"],["duże","high"],["bardzo duże","very high"]];
 const DCOL=[null,"#9bd34a","#f5d000","#f08a00","#e3261b","#7a0c0c"];
 const DV={low:1,moderate:2,considerable:3,high:4,very_high:5};
@@ -312,7 +313,7 @@ const hm=s=>s?s.slice(11,16):"";
 const needAv=t=>t.act==="skitury"||t.act==="narty"||(t.act==="trekking"&&WINTER.includes(pd(t.from).getMonth()+1));
 async function getJ(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 async function geocode(t){const L=cs(t).filter(k=>k!=="XX"),q=[t.place,t.place.split(/[ ,]/)[0]];
- for(const name of [...new Set(q)])for(const cc of (L.length?L:[""])){const j=await getJ(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=${st.lang==="en"?"en":"pl"}&format=json${cc?"&countryCode="+cc:""}`);
+ for(const name of [...new Set(q)])for(const cc of (L.length?L:[""])){const j=await getJ(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=en&format=json${cc?"&countryCode="+cc:""}`);
   const r=j.results&&j.results[0];if(r)return{name:r.name,adm:r.admin1||"",lat:r.latitude,lon:r.longitude,elev:r.elevation,cc:r.country_code}}
  return null}
 async function fetchWx(pt,t){const td=today(),last=addD(td,15),s=t.from>td?t.from:td,e=t.to<last?t.to:last;if(s>e)return{days:[],from:addD(t.from,-15)};
@@ -335,11 +336,13 @@ async function refreshLive(t,force){if(busy||!navigator.onLine)return;const L=t.
 function wxWarn(d){const w=[];if(d.c>=95)w.push(tx("burza","thunderstorm"));if(d.g>=90)w.push(tx(`bardzo silny wiatr, porywy ${Math.round(d.g)} km/h`,`very strong wind, gusts ${Math.round(d.g)} km/h`));else if(d.g>=60)w.push(tx(`silny wiatr, porywy ${Math.round(d.g)} km/h`,`strong wind, gusts ${Math.round(d.g)} km/h`));
  if(d.sn>=15)w.push(tx(`intensywne opady śniegu, ${Math.round(d.sn)} cm`,`heavy snowfall, ${Math.round(d.sn)} cm`));else if(d.p>=20)w.push(tx(`duże opady, ${Math.round(d.p)} mm`,`heavy precipitation, ${Math.round(d.p)} mm`));
  if(d.fl<=-20)w.push(tx(`silny mróz, odczuwalna ${Math.round(d.fl)}°C`,`severe cold, feels like ${Math.round(d.fl)}°C`));if(d.tx>=30)w.push(tx(`upał, ${Math.round(d.tx)}°C`,`heat, ${Math.round(d.tx)}°C`));return w}
-function avBlock(t){const L=t.live,av=L&&L.av;if(!needAv(t))return"";
+function avBlock(t){const L=t.live;let av=L&&L.av;if(!needAv(t))return"";
  const tatry=cs(t).includes("PL")?`<p class="m">${tx("Tatry polskie: komunikat TOPR na","Polish Tatras: TOPR bulletin at")} <a href="https://lawiny.topr.pl" target="_blank" rel="noopener">lawiny.topr.pl</a>.</p>`:"";
  if(!av||!av.length)return `<div class="tips"><h3>${tx("Zagrożenie lawinowe","Avalanche danger")}</h3><p class="m">${L&&L.at?tx("Brak komunikatu z tego obszaru w danych EAWS.","No bulletin for this area in EAWS data."):tx("Pobiorę po połączeniu z siecią.","Will load when online.")}</p>${tatry}</div>`;
- let sel=av.find(a=>a.id===t.avReg)||av.find(a=>a.auto)||av.find(a=>norm(a.name).includes(norm(t.place))||norm(t.place).includes(norm(a.name)));
- const pick=!sel;if(!sel)sel=av.reduce((a,b)=>b.lvl>a.lvl?b:a,av[0]);
+ const cc=cs(t),pre=(L.pt&&ADM[L.pt.adm])||null;let pool=av.filter(a=>cc.some(k=>a.id.startsWith(k)));
+ if(pre){const p2=pool.filter(a=>pre.some(x=>a.id.startsWith(x)));if(p2.length)pool=p2}if(!pool.length)pool=av;
+ let sel=av.find(a=>a.id===t.avReg)||pool.find(a=>a.auto)||pool.find(a=>norm(a.name).includes(norm(t.place))||norm(t.place).includes(norm(a.name)));
+ const pick=!sel;if(!sel)sel=pool.reduce((a,b)=>b.lvl>a.lvl?b:a,pool[0]);if(!pool.includes(sel))pool=[sel,...pool];av=pool;
  const lv=l=>l?`<span class="lvl" style="background:${DCOL[l]}">${l}</span> ${tx(DL[l][0],DL[l][1])}`:tx("brak oceny","no rating");
  const els=(sel.el||[]).filter(e=>e.lo||e.up).map(e=>`${e.lo?tx("powyżej ","above ")+(e.lo==="treeline"?tx("górnej granicy lasu","the treeline"):e.lo+" m"):tx("poniżej ","below ")+(e.up==="treeline"?tx("górnej granicy lasu","the treeline"):e.up+" m")}: ${e.v}${e.pm?tx(" (po południu)"," (afternoon)"):""}`).join("; ");
  return `<div class="tips"><h3>${tx("Zagrożenie lawinowe","Avalanche danger")}</h3>
