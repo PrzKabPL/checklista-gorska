@@ -405,7 +405,7 @@ function routesCard(t){if(!ROUTE_ACT.includes(t.act))return"";const R=t.routes||
  const sel=AVSEL[t.id];
  const one=(d,r)=>{const lv=r.max!=null?lvlAt(sel,r.max):null;return `<div class="route"><div class="rh"><b>${esc(r.name)}</b><a class="mapy" href="${MAPY(r.pts[0][0],r.pts[0][1],14)}" target="_blank" rel="noopener">${tx("Start w Mapy.com","Start in Mapy.com")}</a><button type="button" class="del" data-rdel="${d}|${r.id}" aria-label="${tx("Usuń trasę","Remove route")} ${esc(r.name)}">×</button></div>
   <p class="m">${String(r.km).replace(".",st.lang==="en"?".":",")} km${r.up!=null?` · ↑ ${r.up} m · ↓ ${r.down} m · ${tx("najwyżej","highest")} ${r.max} m`:tx(" · brak wysokości w pliku"," · no elevation in file")}${r.eleSrc?tx(" (wysokości z modelu terenu)"," (elevation from terrain model)"):""}</p>
-  ${st.mapyKey?`<a href="${MAPY(r.pts[0][0],r.pts[0][1],14)}" target="_blank" rel="noopener"><img class="smap" data-smap="${esc(staticMap(r))}" alt="${tx("Mapa trasy","Route map")} ${esc(r.name)}"></a>`:""}
+  ${st.mapyKey?`<a href="${MAPY(r.pts[0][0],r.pts[0][1],14)}" target="_blank" rel="noopener"><img class="smap" data-smap="${esc(staticMap(r))}" data-pts="${esc(JSON.stringify(r.pts.filter((_,i)=>i%Math.max(1,Math.ceil(r.pts.length/150))===0||i===r.pts.length-1).map(q=>[q[0],q[1]])))}" alt="${tx("Mapa trasy","Route map")} ${esc(r.name)}"></a>`:""}
   ${profile(r)}${lv?`<p class="m">${tx(`Zagrożenie lawinowe na ${r.max} m`,`Avalanche danger at ${r.max} m`)}: <span class="lvl" style="background:${DCOL[lv]}">${lv}</span> ${tx(DL[lv][0],DL[lv][1])}</p>`:""}</div>`};
  const day=(d,lab)=>`<div class="rday"><h4>${lab}</h4>${(R[d]||[]).map(r=>one(d,r)).join("")}${lab.startsWith("⚠")?"":`<label class="gpxbtn">+ ${tx("Dodaj trasę GPX","Add GPX route")}<input type="file" data-gpx="${d}" hidden></label>`}</div>`;
  return `<div class="tips"><h3>${tx("Planowane trasy","Planned routes")}</h3><p class="m">${tx("Zapisz trasę z Mapy.com jako plik GPX (eksport GPX w szczegółach trasy) i dodaj ją do dnia wyprawy. Trasa zapisze się w telefonie i będzie dostępna bez zasięgu.","Save the route from Mapy.com as a GPX file (GPX export in the route details) and add it to a day of the trip. It is stored on the phone and available offline.")}</p>${t.live&&t.live.pt?`<p><a class="gpxbtn" href="${MAPY(t.live.pt.lat,t.live.pt.lon,13)}" target="_blank" rel="noopener">${tx(`Zaplanuj w Mapy.com: ${esc(t.place)}`,`Plan in Mapy.com: ${esc(t.place)}`)} ↗</a></p>`:""}
@@ -463,7 +463,7 @@ function liveCard(t){const L=t.live||{},wx=L.wx,pt=L.pt;
  <div class="tools"><button type="button" id="liveRef" ${busy||!navigator.onLine?"disabled":""}>${tx("Odśwież","Refresh")}</button><span class="m upd">${st0}</span></div>
  <p class="m src">${tx("Prognoza","Forecast")}: Open-Meteo. ${tx("Oficjalne ostrzeżenia","Official warnings")}: <a href="https://meteoalarm.org" target="_blank" rel="noopener">meteoalarm.org</a></p></div>${avBlock(t)}`}
 function renderLiveOnly(){const el=document.getElementById("liveBox"),t=T();if(el&&t)el.innerHTML=liveCard(t)}
-const VER="1.24 (2026-12-05)";
+const VER="1.25 (2026-12-05)";
 function settings(){const n=st.trips.length,ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone,framed=window.top!==window;
  return `<div class="card set"><h2>${tx("Ustawienia","Settings")}</h2>
  <h3>${tx("Język","Language")}</h3><fieldset class="cty" style="margin:0"><label><input type="radio" name="lang" value="pl" ${st.lang!=="en"?"checked":""}><span>Polski</span></label><label><input type="radio" name="lang" value="en" ${st.lang==="en"?"checked":""}><span>English</span></label></fieldset>
@@ -496,11 +496,19 @@ function home(){const td=today(),up=st.trips.filter(t=>t.to>=td).sort((a,b)=>a.f
  ${up.length?`<h2 class="hd">${tx("Nadchodzące i trwające","Upcoming and ongoing")}</h2>${up.map(row).join("")}`:""}
  ${past.length?`<h2 class="hd">${tx("Minione","Past")}</h2><div class="pastl">${past.map(row).join("")}</div>`:""}`}
 const SMAPC={};
+async function tileMap(pts){const W=640,H=400,PAD=28,mx=(lon,z)=>(lon+180)/360*256*2**z,my=(lat,z)=>{const s=Math.sin(lat*Math.PI/180);return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*2**z};
+ let z=16;for(;z>3;z--){const xs=pts.map(p=>mx(p[1],z)),ys=pts.map(p=>my(p[0],z));if(Math.max(...xs)-Math.min(...xs)<=W-2*PAD&&Math.max(...ys)-Math.min(...ys)<=H-2*PAD)break}
+ const xs=pts.map(p=>mx(p[1],z)),ys=pts.map(p=>my(p[0],z)),ox=(Math.max(...xs)+Math.min(...xs))/2-W/2,oy=(Math.max(...ys)+Math.min(...ys))/2-H/2;
+ const tiles=[];for(let tx0=Math.floor(ox/256);tx0*256<ox+W;tx0++)for(let ty=Math.floor(oy/256);ty*256<oy+H;ty++)tiles.push([tx0,ty]);
+ const urls=await Promise.all(tiles.map(async([x,y])=>{const u=`https://api.mapy.com/v1/maptiles/winter/256/${z}/${x}/${y}?apikey=${encodeURIComponent(st.mapyKey)}`;if(SMAPC[u])return SMAPC[u];const r=await fetch(u,{mode:"cors"});if(!r.ok)throw new Error(r.status);return SMAPC[u]=URL.createObjectURL(await r.blob())}));
+ const pl=pts.map((p,i)=>`${(xs[i]-ox).toFixed(1)},${(ys[i]-oy).toFixed(1)}`).join(" "),a=pl.split(" ")[0].split(","),b=pl.split(" ").pop().split(",");
+ return `<svg class="smap" viewBox="0 0 ${W} ${H}" role="img">${tiles.map(([x,y],i)=>`<image href="${urls[i]}" x="${(x*256-ox).toFixed(1)}" y="${(y*256-oy).toFixed(1)}" width="256" height="256"/>`).join("")}<polyline points="${pl}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" opacity=".8"/><polyline points="${pl}" fill="none" stroke="#d7262e" stroke-width="4" stroke-linejoin="round"/><circle cx="${a[0]}" cy="${a[1]}" r="8" fill="#1a8f3c" stroke="#fff" stroke-width="3"/><circle cx="${b[0]}" cy="${b[1]}" r="8" fill="#d7262e" stroke="#fff" stroke-width="3"/></svg>`}
 function loadMaps(){document.querySelectorAll("img[data-smap]").forEach(async im=>{const u=im.dataset.smap;im.removeAttribute("data-smap");
  const fail=msg=>{const p=document.createElement("p");p.className="m smapx";p.textContent=msg;(im.closest("a")||im).replaceWith(p)};
  if(SMAPC[u]){im.src=SMAPC[u];return}if(!navigator.onLine){fail(tx("Mapa trasy pokaże się po połączeniu z siecią.","The route map will appear when you are online."));return}
  try{const r=await fetch(u,{mode:"cors",cache:"no-store"});
   if(r.ok){SMAPC[u]=URL.createObjectURL(await r.blob());im.src=SMAPC[u]}
+  else if(r.status===403&&im.dataset.pts){try{const svg=await tileMap(JSON.parse(im.dataset.pts));const d=document.createElement("div");d.innerHTML=svg;im.replaceWith(d.firstChild)}catch(e2){fail(tx(`Mapy.com nie wydało mapy dla tego klucza (mapy statyczne: 403, kafelki: ${e2.message}). Sprawdź uprawnienia klucza na developer.mapy.com.`,`Mapy.com refused the map for this key (static maps: 403, tiles: ${e2.message}). Check the key permissions at developer.mapy.com.`))}}
   else fail(r.status===403?tx("Mapy.com odrzuciło klucz (403): klucz nie ma uprawnień do map statycznych albo zmiany w ustawieniach klucza jeszcze nie weszły w życie (do ok. 15 min).","Mapy.com rejected the key (403): it lacks static map permission or key changes have not taken effect yet (up to ~15 min)."):r.status===401?tx("Mapy.com: nieprawidłowy klucz API (401). Sprawdź klucz w Ustawieniach.","Mapy.com: invalid API key (401). Check the key in Settings."):tx(`Mapy.com zwróciło błąd ${r.status}.`,`Mapy.com returned error ${r.status}.`))}
  catch(e){fail(tx("Nie udało się pobrać mapy trasy.","Couldn't load the route map."))}})}
 function render(){const r=route(),t=r.t;
