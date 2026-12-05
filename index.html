@@ -87,6 +87,10 @@ li.c .t>span:first-child{text-decoration:line-through;color:var(--mut)}
 .trip-row .ac{color:var(--acc);font-weight:700;font-size:13px}
 .trip-row .bar{height:6px;margin-top:6px}.trip-row small{color:var(--mut);font-size:13px}
 .pastl{opacity:.75}.empty{margin-top:10px}
+.mail{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.mail input{font:16px system-ui,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+.tips a.tbtn,.tbtn{display:inline-flex;align-items:center;min-height:40px;border-radius:10px;padding:6px 14px;background:var(--sky);color:#fff;text-decoration:none;font:600 14px system-ui,sans-serif}
+.tips p.m{margin:0 0 10px}
 .gone{display:none}
 .grid label.wide{grid-column:1/-1}
 .cty{border:0;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
@@ -230,7 +234,15 @@ function tripForm(t,isNew){const sel=cs(t);
 function tripCard(t){const n=days(t),L=cs(t),tp=tips(t),wantLav=t.act==="skitury"||(t.act==="trekking"&&WINTER.includes(pd(t.from).getMonth()+1));
  let lav=null;if(wantLav){const ls=L.map(k=>K[k].lav).filter(Boolean);if(L.some(k=>!K[k].lav))ls.push(["avalanches.org (Europa)","https://www.avalanches.org"]);lav=ls}
  return `<div class="card"><div class="sum"><div><b>${esc(t.place)}, ${esc(names(t))}</b><span>${fmt(t.from)}${t.from!==t.to?" – "+fmt(t.to):""} · ${fill("{n:dzień,dni,dni}",n)}</span></div><span class="btns"><button type="button" id="editTrip">Zmień</button><button type="button" id="copyTrip">Powtórz</button></span></div>
- ${tp.length||lav?`<div class="tips"><h3>Ważne na ten wyjazd</h3><ul>${tp.map(x=>`<li>${esc(x)}</li>`).join("")}${lav?`<li>Komunikat lawinowy: ${lav.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join(", ")}</li>`:""}</ul></div>`:""}</div>`}
+ ${tp.length||lav?`<div class="tips"><h3>Ważne na ten wyjazd</h3><ul>${tp.map(x=>`<li>${esc(x)}</li>`).join("")}${lav?`<li>Komunikat lawinowy: ${lav.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join(", ")}</li>`:""}</ul></div>`:""}
+ <div class="tips"><h3>TripIt</h3><p class="m">Otworzy się Twoja poczta z gotowym mailem do plans@tripit.com. Wyślij go z adresu przypisanego do konta TripIt${st.email?`: <b>${esc(st.email)}</b>`:""}.</p>
+ <label class="mail">Twój e-mail w TripIt<input type="email" id="tiMail" value="${esc(st.email||"")}" placeholder="np. jan@gmail.com" autocomplete="email"></label>
+ <div class="tools" style="margin-top:10px"><a class="tbtn" href="${tripMail(t)}">Wyślij do TripIt</a><button type="button" id="copyList">Kopiuj listę</button></div></div></div>`}
+const EN={narty:"Skiing",trekking:"Hiking",skitury:"Ski touring",enduro:"Enduro MTB"};
+function listText(t){const n=days(t);return extra(t).concat(A[t.act].s).map(([ti,items])=>{const rows=items.map(r=>[`${ti}:${r}`,r]).concat((t.x[ti]||[]).map(o=>[`${ti}:own:${o.id}`,o.t]));
+ return ti.toUpperCase()+"\n"+rows.map(([id,r])=>`${t.c[id]?"[x]":"[ ]"} ${fill(r.replace(/^\*/,""),n).split("|")[0]}`).join("\n")}).join("\n\n")}
+function tripText(t){return `Trip: ${t.place} (${names(t)})\nActivity: ${EN[t.act]} / ${A[t.act].name}\nStart: ${t.from}\nEnd: ${t.to}\nPacked: ${pctOf(t)}%\n\nPacking checklist:\n\n${listText(t)}`}
+function tripMail(t){return `mailto:plans@tripit.com?subject=${encodeURIComponent(`${EN[t.act]}: ${t.place}, ${t.from} - ${t.to}`)}&body=${encodeURIComponent(tripText(t))}`}
 const route=()=>{const h=location.hash.slice(1),m=h.match(/^w-(\d+)(-edycja)?$/);if(h==="nowa")return{v:"new"};if(m){const t=st.trips.find(x=>x.id===+m[1]);if(t)return{v:m[2]?"edit":"trip",t}}return{v:"home"}};
 const pctOf=t=>{const n=days(t);let all=0,done=0;extra(t).concat(A[t.act].s).forEach(([ti,items])=>{const ids=items.map(r=>`${ti}:${r}`).concat((t.x[ti]||[]).map(o=>`${ti}:own:${o.id}`));all+=ids.length;done+=ids.filter(i=>t.c[i]).length});return all?Math.round(done*100/all):0};
 let draft=null;
@@ -271,10 +283,11 @@ $("trip").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v={a
  Object.assign(t,v);save();location.replace("#w-"+t.id)});
 let armDel=0;$("trip").addEventListener("click",e=>{const t=T();
  if(e.target.id==="editTrip"){location.hash="w-"+t.id+"-edycja";return}
+ if(e.target.id==="copyList"){const txt=tripText(t);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Skopiowano listę"),()=>toast("Nie udało się skopiować"));return}
  if(e.target.id==="copyTrip"){draft={act:t.act,from:today(),to:today(),countries:cs(t),place:t.place};location.hash="nowa";toast("Ustaw nowe daty: odhaczenia zaczną się od zera");return}
  if(e.target.id==="delTrip"){const b=e.target;if(!armDel){armDel=1;b.textContent="Na pewno usunąć? Dotknij ponownie";b.classList.add("warn");setTimeout(()=>{armDel=0;b.textContent="Usuń wyprawę";b.classList.remove("warn")},3500);return}
   armDel=0;st.trips=st.trips.filter(x=>x!==t);save();location.replace("#");toast("Wyprawa usunięta")}});
-$("trip").addEventListener("change",e=>{if(e.target.name==="from"){const to=e.target.form.to;if(!to.value||to.value<e.target.value)to.value=e.target.value}});
+$("trip").addEventListener("change",e=>{if(e.target.id==="tiMail"){st.email=e.target.value.trim();save();render();toast("Zapisano adres TripIt");return}if(e.target.name==="from"){const to=e.target.form.to;if(!to.value||to.value<e.target.value)to.value=e.target.value}});
 $("list").addEventListener("change",e=>{const id=e.target.dataset.id,t=T();if(!id||!t)return;if(e.target.checked)t.c[id]=1;else delete t.c[id];save();render()});
 $("list").addEventListener("click",e=>{const id=e.target.dataset&&e.target.dataset.del,t=T();if(!id||!t)return;e.preventDefault();const i=id.lastIndexOf(":own:"),ti=id.slice(0,i),oid=id.slice(i+5);t.x[ti]=(t.x[ti]||[]).filter(o=>String(o.id)!==oid);delete t.c[id];save();render();toast("Usunięto pozycję")});
 $("list").addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=f.t.value.trim(),t=T();if(!v||!t)return;const ti=f.dataset.s;(t.x[ti]=t.x[ti]||[]).push({id:Date.now(),t:v.replace(/[*|{}]/g,"")});save();render();const nf=[...document.querySelectorAll("form.add")].find(x=>x.dataset.s===ti);nf&&nf.t.focus()});
