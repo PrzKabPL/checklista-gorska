@@ -342,7 +342,8 @@ const DL=[null,["niskie","low"],["umiarkowane","moderate"],["znaczne","considera
 const DCOL=[null,"#9bd34a","#f5d000","#f08a00","#e3261b","#7a0c0c"];
 const DV={low:1,moderate:2,considerable:3,high:4,very_high:5};
 const PROB={new_snow:["świeży śnieg","new snow"],wind_slab:["śnieg przewiany","wind slab"],persistent_weak_layers:["słabe warstwy w pokrywie","persistent weak layers"],wet_snow:["mokry śnieg","wet snow"],gliding_snow:["śnieg ślizgający się po podłożu","gliding snow"],cornices:["nawisy","cornices"],no_distinct_avalanche_problem:["brak wyraźnego problemu","no distinct problem"],favourable_situation:["sytuacja korzystna","favourable situation"]};
-const RAT=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||!/Android/.test(navigator.userAgent)?"https://apps.apple.com/pl/app/ratunek/id1147162181":"intent://#Intent;package=com.pagasolutions.emergencycall_pl;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.pagasolutions.emergencycall_pl;end";
+const isAndroid=()=>/Android/i.test(navigator.userAgent);
+const RAT=()=>!isAndroid()?"https://apps.apple.com/pl/app/ratunek/id1147162181":"intent://#Intent;package=com.pagasolutions.emergencycall_pl;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.pagasolutions.emergencycall_pl;end";
 const WICO=c=>c>=95?"⛈️":c>=85?"🌨️":c>=80?"🌦️":c>=71?"❄️":c>=61?"🌧️":c>=51?"💧":c>=45?"🌫️":c>=3?"☁️":c>=1?"⛅":"☀️";
 const WMO=c=>c>=95?tx("burza","thunderstorm"):c>=85?tx("przelotny śnieg","snow showers"):c>=80?tx("przelotny deszcz","rain showers"):c>=71?tx("śnieg","snow"):c>=61?tx("deszcz","rain"):c>=51?tx("mżawka","drizzle"):c>=45?tx("mgła","fog"):c>=3?tx("pochmurno","overcast"):c>=1?tx("częściowe zachmurzenie","partly cloudy"):tx("bezchmurnie","clear");
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
@@ -418,7 +419,7 @@ function liveCard(t){const L=t.live||{},wx=L.wx,pt=L.pt;
  <div class="tools"><button type="button" id="liveRef" ${busy||!navigator.onLine?"disabled":""}>${tx("Odśwież","Refresh")}</button><span class="m upd">${st0}</span></div>
  <p class="m src">${tx("Prognoza","Forecast")}: Open-Meteo. ${tx("Oficjalne ostrzeżenia","Official warnings")}: <a href="https://meteoalarm.org" target="_blank" rel="noopener">meteoalarm.org</a></p></div>${avBlock(t)}`}
 function renderLiveOnly(){const el=document.getElementById("liveBox"),t=T();if(el&&t)el.innerHTML=liveCard(t)}
-const VER="1.19 (2026-12-05)";
+const VER="1.20 (2026-12-05)";
 function settings(){const n=st.trips.length,ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone,framed=window.top!==window;
  return `<div class="card set"><h2>${tx("Ustawienia","Settings")}</h2>
  <h3>${tx("Język","Language")}</h3><fieldset class="cty" style="margin:0"><label><input type="radio" name="lang" value="pl" ${st.lang!=="en"?"checked":""}><span>Polski</span></label><label><input type="radio" name="lang" value="en" ${st.lang==="en"?"checked":""}><span>English</span></label></fieldset>
@@ -455,7 +456,7 @@ function render(){const r=route(),t=r.t;
  $("sub").textContent=(t&&r.v==="trip"?tu(A[t.act].sub):tx("Twoje wyprawy w góry","Your mountain trips"))+tx(". Działa też bez zasięgu.",". Works without signal too.");
  if(!armed)$("resetBtn").textContent=tx("Zacznij od nowa","Start over");
  const L=t?cs(t):["PL"];
- $("sosTxt").innerHTML=L.map(k=>`<strong>${tx("Numery ratunkowe","Emergency numbers")}, ${esc(cn(k))}:</strong> `+K[k].sos.map(([l,num])=>`${esc(tu(l))} <a href="tel:${num.replace(/\s/g,"")}">${esc(num)}</a>`).join(", ")+".").join("<br>")+(L.includes("PL")?tx(" Aplikacja Ratunek działa w Polsce i wysyła ratownikom Twoją pozycję."," The Ratunek app works in Poland and sends your position to rescuers.")+`<br><a class="rat" href="${RAT()}" target="_blank" rel="noopener">${tx("Otwórz Ratunek","Open Ratunek")}</a> <span class="ratn">${/iPhone|iPad|iPod/.test(navigator.userAgent)?tx("Otworzy App Store: jeśli masz aplikację, naciśnij „Otwórz”, jeśli nie, „Pobierz”.","Opens the App Store: tap Open if installed, otherwise Get."):tx("Otworzy aplikację, a jeśli jej nie masz, sklep Google Play.","Opens the app, or Google Play if it is not installed.")}</span>`:"");
+ $("sosTxt").innerHTML=L.map(k=>`<strong>${tx("Numery ratunkowe","Emergency numbers")}, ${esc(cn(k))}:</strong> `+K[k].sos.map(([l,num])=>`${esc(tu(l))} <a href="tel:${num.replace(/\s/g,"")}">${esc(num)}</a>`).join(", ")+".").join("<br>")+(L.includes("PL")?tx(" Aplikacja Ratunek działa w Polsce i wysyła ratownikom Twoją pozycję."," The Ratunek app works in Poland and sends your position to rescuers.")+`<br><a class="rat" href="${RAT()}" target="_blank" rel="noopener">${tx("Otwórz Ratunek","Open Ratunek")}</a> <span class="ratn">${!isAndroid()?tx("Otworzy App Store: jeśli masz aplikację, naciśnij „Otwórz”, jeśli nie, „Pobierz”.","Opens the App Store: tap Open if installed, otherwise Get."):tx("Otworzy aplikację, a jeśli jej nie masz, sklep Google Play.","Opens the app, or Google Play if it is not installed.")}</span>`:"");
  const showList=r.v==="trip";$("prog").classList.toggle("gone",!showList);
  if(r.v==="set"){$("trip").innerHTML=settings();$("list").innerHTML="";return}
  if(r.v==="home"){$("trip").innerHTML="";$("list").innerHTML=home();$("list").classList.remove("hide");return}
