@@ -238,7 +238,7 @@ function tips(t){const n=days(t),L=cs(t),m=pd(t.from).getMonth()+1,win=WINTER.in
  const left=Math.round((pd(t.from)-pd(today()))/864e5);
  if(left>=0&&left<=3)out.unshift("Wyjazd tuż-tuż: sprawdź prognozę i warunki, póki masz zasięg.");
  const hasWx=t.live&&t.live.wx&&t.live.wx.days&&t.live.wx.days.length;
- if(!hasWx&&win&&[12,1].includes(m))out.push("Zimą dzień jest krótki, w grudniu i styczniu zmrok zapada ok. 16:00: planuj powrót wcześniej.");
+ if(!hasWx&&win&&[12,1].includes(m)&&L.every(k=>["PL","SK","CZ","AT","DE","CH","IT","FR"].includes(k)))out.push("Zimą dzień jest krótki, w grudniu i styczniu zmrok zapada ok. 16:00: planuj powrót wcześniej.");
  if(L.includes("SK")&&t.act==="trekking"&&(m>=11||m<6))out.push("W słowackich Tatrach (TANAP) obowiązuje sezonowe zamknięcie szlaków wysokogórskich od 1 listopada do 31 maja (z kilkoma wyjątkami, lista na tanap.sk).");
  if(!hasWx&&t.act==="trekking"&&!win&&m>=6&&m<=8)out.push("Latem burze przychodzą zwykle po południu: wychodź wcześnie.");
  if(t.act==="enduro"&&win)out.push("Zimą większość bike parków jest zamknięta: sprawdź, czy trasy działają.");
@@ -310,7 +310,7 @@ const PROB={new_snow:["świeży śnieg","new snow"],wind_slab:["śnieg przewiany
 const WMO=c=>c>=95?tx("burza","thunderstorm"):c>=85?tx("przelotny śnieg","snow showers"):c>=80?tx("przelotny deszcz","rain showers"):c>=71?tx("śnieg","snow"):c>=61?tx("deszcz","rain"):c>=51?tx("mżawka","drizzle"):c>=45?tx("mgła","fog"):c>=3?tx("pochmurno","overcast"):c>=1?tx("częściowe zachmurzenie","partly cloudy"):tx("bezchmurnie","clear");
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const hm=s=>s?s.slice(11,16):"";
-const needAv=t=>t.act==="skitury"||t.act==="narty"||(t.act==="trekking"&&WINTER.includes(pd(t.from).getMonth()+1));
+const needAv=t=>(t.act==="skitury"||t.act==="narty"||(t.act==="trekking"&&WINTER.includes(pd(t.from).getMonth()+1)))&&cs(t).some(k=>AVC[k]||k==="NO");
 async function getJ(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 async function geocode(t){const L=cs(t).filter(k=>k!=="XX"),q=[t.place,t.place.split(/[ ,]/)[0]];
  for(const name of [...new Set(q)])for(const cc of (L.length?L:[""])){const j=await getJ(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=en&format=json${cc?"&countryCode="+cc:""}`);
