@@ -405,7 +405,7 @@ function routesCard(t){if(!ROUTE_ACT.includes(t.act))return"";const R=t.routes||
  const sel=AVSEL[t.id];
  const one=(d,r)=>{const lv=r.max!=null?lvlAt(sel,r.max):null;return `<div class="route"><div class="rh"><b>${esc(r.name)}</b><a class="mapy" href="${MAPY(r.pts[0][0],r.pts[0][1],14)}" target="_blank" rel="noopener">${tx("Start w Mapy.com","Start in Mapy.com")}</a><button type="button" class="del" data-rdel="${d}|${r.id}" aria-label="${tx("Usuń trasę","Remove route")} ${esc(r.name)}">×</button></div>
   <p class="m">${String(r.km).replace(".",st.lang==="en"?".":",")} km${r.up!=null?` · ↑ ${r.up} m · ↓ ${r.down} m · ${tx("najwyżej","highest")} ${r.max} m`:tx(" · brak wysokości w pliku"," · no elevation in file")}${r.eleSrc?tx(" (wysokości z modelu terenu)"," (elevation from terrain model)"):""}</p>
-  ${st.mapyKey?`<a href="${MAPY(r.pts[0][0],r.pts[0][1],14)}" target="_blank" rel="noopener"><img class="smap" src="${esc(staticMap(r))}" alt="${tx("Mapa trasy","Route map")} ${esc(r.name)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'m',textContent:'${tx("Mapa niedostępna: sprawdź klucz Mapy.com w Ustawieniach albo zasięg.","Map unavailable: check the Mapy.com key in Settings or your signal.")}'}))"></a>`:""}
+  ${st.mapyKey?`<a href="${MAPY(r.pts[0][0],r.pts[0][1],14)}" target="_blank" rel="noopener"><img class="smap" data-smap="${esc(staticMap(r))}" alt="${tx("Mapa trasy","Route map")} ${esc(r.name)}"></a>`:""}
   ${profile(r)}${lv?`<p class="m">${tx(`Zagrożenie lawinowe na ${r.max} m`,`Avalanche danger at ${r.max} m`)}: <span class="lvl" style="background:${DCOL[lv]}">${lv}</span> ${tx(DL[lv][0],DL[lv][1])}</p>`:""}</div>`};
  const day=(d,lab)=>`<div class="rday"><h4>${lab}</h4>${(R[d]||[]).map(r=>one(d,r)).join("")}${lab.startsWith("⚠")?"":`<label class="gpxbtn">+ ${tx("Dodaj trasę GPX","Add GPX route")}<input type="file" data-gpx="${d}" hidden></label>`}</div>`;
  return `<div class="tips"><h3>${tx("Planowane trasy","Planned routes")}</h3><p class="m">${tx("Zapisz trasę z Mapy.com jako plik GPX (eksport GPX w szczegółach trasy) i dodaj ją do dnia wyprawy. Trasa zapisze się w telefonie i będzie dostępna bez zasięgu.","Save the route from Mapy.com as a GPX file (GPX export in the route details) and add it to a day of the trip. It is stored on the phone and available offline.")}</p>${t.live&&t.live.pt?`<p><a class="gpxbtn" href="${MAPY(t.live.pt.lat,t.live.pt.lon,13)}" target="_blank" rel="noopener">${tx(`Zaplanuj w Mapy.com: ${esc(t.place)}`,`Plan in Mapy.com: ${esc(t.place)}`)} ↗</a></p>`:""}
@@ -463,7 +463,7 @@ function liveCard(t){const L=t.live||{},wx=L.wx,pt=L.pt;
  <div class="tools"><button type="button" id="liveRef" ${busy||!navigator.onLine?"disabled":""}>${tx("Odśwież","Refresh")}</button><span class="m upd">${st0}</span></div>
  <p class="m src">${tx("Prognoza","Forecast")}: Open-Meteo. ${tx("Oficjalne ostrzeżenia","Official warnings")}: <a href="https://meteoalarm.org" target="_blank" rel="noopener">meteoalarm.org</a></p></div>${avBlock(t)}`}
 function renderLiveOnly(){const el=document.getElementById("liveBox"),t=T();if(el&&t)el.innerHTML=liveCard(t)}
-const VER="1.23 (2026-12-05)";
+const VER="1.24 (2026-12-05)";
 function settings(){const n=st.trips.length,ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),sa=matchMedia("(display-mode: standalone)").matches||navigator.standalone,framed=window.top!==window;
  return `<div class="card set"><h2>${tx("Ustawienia","Settings")}</h2>
  <h3>${tx("Język","Language")}</h3><fieldset class="cty" style="margin:0"><label><input type="radio" name="lang" value="pl" ${st.lang!=="en"?"checked":""}><span>Polski</span></label><label><input type="radio" name="lang" value="en" ${st.lang==="en"?"checked":""}><span>English</span></label></fieldset>
@@ -495,6 +495,14 @@ function home(){const td=today(),up=st.trips.filter(t=>t.to>=td).sort((a,b)=>a.f
  ${st.trips.length?"":`<div class="card empty"><h2>${tx("Nie masz jeszcze wypraw","No trips yet")}</h2><p class="m">${tx("Dodaj pierwszą: wybierz aktywność, daty i miejsce, a lista dopasuje się do wyjazdu. Wyprawy zapisują się w telefonie i działają bez zasięgu.","Add your first: choose the activity, dates and place and the list adapts to the trip. Trips are saved on this phone and work without signal.")}</p></div>`}
  ${up.length?`<h2 class="hd">${tx("Nadchodzące i trwające","Upcoming and ongoing")}</h2>${up.map(row).join("")}`:""}
  ${past.length?`<h2 class="hd">${tx("Minione","Past")}</h2><div class="pastl">${past.map(row).join("")}</div>`:""}`}
+const SMAPC={};
+function loadMaps(){document.querySelectorAll("img[data-smap]").forEach(async im=>{const u=im.dataset.smap;im.removeAttribute("data-smap");
+ const fail=msg=>{const p=document.createElement("p");p.className="m smapx";p.textContent=msg;(im.closest("a")||im).replaceWith(p)};
+ if(SMAPC[u]){im.src=SMAPC[u];return}if(!navigator.onLine){fail(tx("Mapa trasy pokaże się po połączeniu z siecią.","The route map will appear when you are online."));return}
+ try{const r=await fetch(u,{mode:"cors",cache:"no-store"});
+  if(r.ok){SMAPC[u]=URL.createObjectURL(await r.blob());im.src=SMAPC[u]}
+  else fail(r.status===403?tx("Mapy.com odrzuciło klucz (403): klucz nie ma uprawnień do map statycznych albo zmiany w ustawieniach klucza jeszcze nie weszły w życie (do ok. 15 min).","Mapy.com rejected the key (403): it lacks static map permission or key changes have not taken effect yet (up to ~15 min)."):r.status===401?tx("Mapy.com: nieprawidłowy klucz API (401). Sprawdź klucz w Ustawieniach.","Mapy.com: invalid API key (401). Check the key in Settings."):tx(`Mapy.com zwróciło błąd ${r.status}.`,`Mapy.com returned error ${r.status}.`))}
+ catch(e){fail(tx("Nie udało się pobrać mapy trasy.","Couldn't load the route map."))}})}
 function render(){const r=route(),t=r.t;
  document.documentElement.lang=st.lang==="en"?"en":"pl";document.title=tx("Checklista górska","Mountain checklist");$("ttl").textContent=document.title;
  $("legend").textContent=tx("łatwo zapomnieć","easy to forget");
@@ -564,6 +572,7 @@ let armed=0;$("resetBtn").addEventListener("click",e=>{const b=e.currentTarget;i
  armed=0;T().c={};save();render();b.textContent=tx("Zacznij od nowa","Start over");b.classList.remove("warn");toast(tx("Odhaczenia wyczyszczone, własne pozycje zostały","Ticks cleared, your own items kept"))});
 render();
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+{const r0=render;render=function(){r0();loadMaps()};loadMaps()}
 }
 </script>
 </body>
